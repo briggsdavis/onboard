@@ -128,3 +128,20 @@
     color: var(--color-bg);
   }
 }
+
+/* Admin light mode: the admin page sets data-theme on <html>. */
+@layer base {
+  html[data-theme="light"] {
+    --color-bg: #fafaf9;
+    --color-fg: #0c0c0c;
+    --color-muted: #6f6f6c;
+    --color-rule: #e2e2df;
+    color-scheme: light;
+  }
+  html[data-theme="light"] img[alt="Satisfaction"] {
+    filter: invert(1);
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+}

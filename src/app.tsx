@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react"
 import { useEffect, useMemo, useState } from "react"
 import { api } from "../convex/_generated/api"
 import type { Id } from "../convex/_generated/dataModel"
+import { AssetGroupsField, BrandColorsField, DetailsField } from "./brand-fields"
 import {
   ColorField,
   FileUpload,
@@ -20,7 +21,14 @@ import { LandingPage } from "./landing"
 import { QuestionGraphic, GThankYou } from "./motion-graphics"
 import { extractPalette } from "./palette"
 import {
+  companionIds,
+  isColorComplete,
+  isGroupComplete,
   questions,
+  sections,
+  type AssetGroup,
+  type BrandColor,
+  type DetailsValue,
   type Answers,
   type AnswerValue,
   type LinksValue,
@@ -31,6 +39,8 @@ import {
 } from "./questions"
 
 const STORAGE_KEY = "sidebrary.intake.v1"
+// Old submissions-in-progress saved logos/colors in a different shape;
+// normalizeAnswers drops those so the new fields start clean.
 
 type Saved = { answers: Answers; index: number; reachedReview: boolean }
 
@@ -59,6 +69,16 @@ function normalizeAnswer(q: Question, v: AnswerValue): AnswerValue | undefined {
     case "list":
     case "offerings":
       return Array.isArray(v) ? v : undefined
+    case "asset_groups":
+      return Array.isArray(v) && v.every((x) => x && typeof x === "object" && "title" in x)
+        ? v
+        : undefined
+    case "brand_colors":
+      return Array.isArray(v) && v.every((x) => x && typeof x === "object" && "hex" in x)
+        ? v
+        : undefined
+    case "details":
+      return v && typeof v === "object" && !Array.isArray(v) && !("links" in v) ? v : undefined
     case "links":
       return v &&
         typeof v === "object" &&
@@ -72,6 +92,9 @@ function normalizeAnswer(q: Question, v: AnswerValue): AnswerValue | undefined {
 function normalizeAnswers(raw: Answers): Answers {
   const byId = new Map(questions.map((q) => [q.id, q]))
   const out: Answers = {}
+  for (const id of companionIds) {
+    if (typeof raw[id] === "string") out[id] = raw[id]
+  }
   for (const [id, value] of Object.entries(raw)) {
     const q = byId.get(id)
     if (!q) continue // drop answers for questions that no longer exist
@@ -104,7 +127,9 @@ function defaultValue(q: Question | undefined): AnswerValue {
   if (q.kind === "range") return [q.min, q.max]
   if (q.kind === "list") return []
   if (q.kind === "offerings") return [] as Offering[]
-  if (q.kind === "links") return { links: [""], files: [] } as LinksValue
+  if (q.kind === "links") return { links: [""], notes: [""], files: [] } as LinksValue
+  if (q.kind === "asset_groups" || q.kind === "brand_colors") return []
+  if (q.kind === "details") return {} as DetailsValue
   return ""
 }
 
@@ -114,9 +139,28 @@ function isEmpty(v: AnswerValue) {
     return v.trim() === ""
   }
   if (Array.isArray(v)) return v.length === 0
+  if (!("links" in v)) return Object.values(v).every((x) => !x.trim())
   // LinksValue
   const lv = v as LinksValue
   return lv.links.filter((l) => l.trim() !== "").length === 0 && lv.files.length === 0
+}
+
+// Entries the client started must be finished (or removed) before moving on,
+// even on optional questions. Returns a reason, or null when it's fine.
+function incompleteReason(q: Question, v: AnswerValue): string | null {
+  if (q.kind === "asset_groups" && !(v as AssetGroup[]).every(isGroupComplete)) {
+    return `Finish or remove each ${q.noun} to continue.`
+  }
+  if (q.kind === "brand_colors" && !(v as BrandColor[]).every(isColorComplete)) {
+    return "Finish or remove each color to continue."
+  }
+  if (q.kind === "links" && q.notes?.required) {
+    const lv = v as LinksValue
+    if (lv.links.some((l, i) => l.trim() && !(lv.notes?.[i] ?? "").trim())) {
+      return "Add a note for every link to continue."
+    }
+  }
+  return null
 }
 
 type SubmitState = { kind: "idle" } | { kind: "success" } | { kind: "error" }
@@ -155,7 +199,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey)
   })
 
-  const total = questions.length
   const isReview = index === REVIEW_INDEX
 
   const [displayIndex, setDisplayIndex] = useState(index)
@@ -220,7 +263,9 @@ export default function App() {
   const setValue = (v: AnswerValue) =>
     setState((s) => ({ ...s, answers: { ...s.answers, [q.id]: v } }))
 
-  const canAdvance = isReview || !q?.required || !isEmpty(answers[q.id] ?? defaultValue(q))
+  const currentValue = q ? (answers[q.id] ?? defaultValue(q)) : ""
+  const blockReason = isReview || !q ? null : incompleteReason(q, currentValue)
+  const canAdvance = isReview || (!blockReason && (!q?.required || !isEmpty(currentValue)))
 
   const next = () => {
     if (phase === "out" || !canAdvance) return
@@ -245,7 +290,7 @@ export default function App() {
 
   const submit = async () => {
     try {
-      const known = new Set(questions.map((q) => q.id))
+      const known = new Set([...questions.map((q) => q.id), ...companionIds])
       const filtered = Object.fromEntries(Object.entries(answers).filter(([k]) => known.has(k)))
       await submitMutation({
         ...filtered,
@@ -330,9 +375,13 @@ export default function App() {
     )
   }
 
-  // Progress: front-loaded curve so early questions feel fast
-  const progressFraction = isDisplayReview ? 1 : (displayIndex + 1) / (total + 1)
-  const progress = Math.pow(progressFraction, 0.6)
+  const activeSection = isDisplayReview ? null : q?.section
+  const sectionProgress = sections.map((section) => {
+    const idxs = questions.flatMap((qq, i) => (qq.section === section.id ? [i] : []))
+    const done = isDisplayReview ? idxs.length : idxs.filter((i) => i < displayIndex).length
+    return { ...section, fraction: done / idxs.length, count: idxs.length }
+  })
+  const sectionNumber = sections.findIndex((section) => section.id === activeSection)
 
   return (
     <main className="flex min-h-screen flex-col">
@@ -345,12 +394,6 @@ export default function App() {
                 key={isDisplayReview ? "__review__" : q.id}
                 className={`flex flex-col gap-8 ${phase === "out" ? "animate-question-out" : "animate-question-in"}`}
               >
-                {isDisplayReview && (
-                  <div className="font-mono text-xs tracking-widest text-muted uppercase">
-                    Review
-                  </div>
-                )}
-
                 <h1 className="text-4xl font-light tracking-tight sm:text-5xl">
                   {isDisplayReview ? "Review your answers." : prompt}
                 </h1>
@@ -374,8 +417,18 @@ export default function App() {
                     suggested={suggested}
                     listNoun={listNoun}
                     onVibeInteract={setActiveVibe}
+                    answers={answers}
+                    setAnswer={(id, v) =>
+                      setState((s) => ({ ...s, answers: { ...s.answers, [id]: v } }))
+                    }
                   />
                 )}
+
+                {blockReason ? (
+                  <p className="font-mono text-xs tracking-widest text-muted uppercase">
+                    {blockReason}
+                  </p>
+                ) : null}
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   {index === 0 ? (
@@ -442,6 +495,7 @@ export default function App() {
           >
             <QuestionGraphic
               index={displayIndex}
+              questionId={q?.id}
               isReview={isDisplayReview}
               selection={q?.id === "vibe" && Array.isArray(value) ? (value as string[]) : undefined}
               activeVibe={q?.id === "vibe" ? activeVibe : undefined}
@@ -450,12 +504,27 @@ export default function App() {
         </aside>
       </div>
 
-      {/* Full-width progress bar */}
-      <div className="relative h-px w-full bg-rule">
-        <div
-          className="absolute inset-y-0 left-0 bg-fg transition-[width] duration-700 ease-out"
-          style={{ width: `${progress * 100}%` }}
-        />
+      {/* Progress through the three parts */}
+      <div className="grid grid-cols-3 gap-px border-t border-rule">
+        {sectionProgress.map((section, i) => (
+          <div key={section.id} className="flex flex-col gap-2 px-4 pt-3 pb-4 sm:px-8">
+            <span
+              className={`font-mono text-xs tracking-widest uppercase transition-colors ${
+                section.id === activeSection || (isDisplayReview && i === 2) || sectionNumber === -1
+                  ? "text-fg"
+                  : "text-muted"
+              }`}
+            >
+              {i + 1}. {section.title}
+            </span>
+            <div className="relative h-px w-full bg-rule">
+              <div
+                className="absolute inset-y-0 left-0 bg-fg transition-[width] duration-700 ease-out"
+                style={{ width: `${section.fraction * 100}%` }}
+              />
+            </div>
+          </div>
+        ))}
       </div>
     </main>
   )
@@ -469,7 +538,11 @@ function Field({
   suggested,
   listNoun,
   onVibeInteract,
+  answers,
+  setAnswer,
 }: {
+  answers: Answers
+  setAnswer: (id: string, v: AnswerValue) => void
   q: (typeof questions)[number]
   value: AnswerValue
   setValue: (v: AnswerValue) => void
@@ -488,7 +561,21 @@ function Field({
         <ColorField q={q} value={value as string[]} onChange={setValue} suggested={suggested} />
       )
     case "file_upload":
-      return <FileUpload q={q} value={value as any} onChange={setValue} />
+      return (
+        <FileUpload
+          q={q}
+          value={value as any}
+          onChange={setValue}
+          companionValue={q.companion ? (answers[q.companion.id] as string | undefined) : undefined}
+          onCompanionChange={q.companion ? (v) => setAnswer(q.companion!.id, v) : undefined}
+        />
+      )
+    case "details":
+      return <DetailsField q={q} value={value as DetailsValue} onChange={setValue} />
+    case "asset_groups":
+      return <AssetGroupsField q={q} value={value as AssetGroup[]} onChange={setValue} />
+    case "brand_colors":
+      return <BrandColorsField q={q} value={value as BrandColor[]} onChange={setValue} />
     case "single_select":
       return <SingleSelect q={q} value={value as string} onChange={setValue} />
     case "multi_select":
@@ -560,6 +647,17 @@ function formatAnswer(q: Question, value: AnswerValue): string {
         .map((i) => `${i.name} (${i.kind})`)
         .join(", ")
     }
+    case "details": {
+      const d = value as DetailsValue
+      return q.fields
+        .filter((f) => d[f.key]?.trim())
+        .map((f) => `${f.label}: ${d[f.key]}`)
+        .join(" · ")
+    }
+    case "asset_groups":
+      return (value as AssetGroup[]).map((g) => g.title).join(", ")
+    case "brand_colors":
+      return (value as BrandColor[]).map((c) => c.name).join(", ")
     case "links": {
       const lv = value as LinksValue
       const links = lv.links.filter((l) => l.trim() !== "")
@@ -573,37 +671,62 @@ function formatAnswer(q: Question, value: AnswerValue): string {
 
 function ReviewSummary({ answers, onEdit }: { answers: Answers; onEdit: (index: number) => void }) {
   return (
-    <div className="flex flex-col divide-y divide-rule border-t border-b border-rule">
-      {questions.map((q, i) => {
-        const raw = answers[q.id]
-        const v = raw === undefined ? defaultValue(q) : raw
-        const formatted = formatAnswer(q, v)
-        const empty = isEmpty(v) || formatted === ""
-        return (
-          <div key={q.id} className="group flex items-start gap-4 px-4 py-4">
-            <span className="w-8 shrink-0 font-mono text-xs tracking-widest text-muted uppercase">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <span className="font-mono text-xs tracking-widest text-muted uppercase">
-                {q.prompt}
-              </span>
-              {empty ? (
-                <span className="text-base font-light tracking-tight text-muted italic">—</span>
-              ) : (
-                <ReviewAnswer q={q} value={v} formatted={formatted} />
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => onEdit(i)}
-              className="shrink-0 border border-rule px-3 py-2 font-mono text-xs tracking-widest text-muted uppercase transition-colors hover:border-fg hover:text-fg"
-            >
-              Edit
-            </button>
+    <div className="flex flex-col gap-10">
+      {sections.map((section, sectionIndex) => (
+        <div key={section.id} className="flex flex-col gap-3">
+          <h2 className="text-xl font-light tracking-tight">
+            {sectionIndex + 1}. {section.title}
+          </h2>
+          <div className="flex flex-col divide-y divide-rule border-t border-b border-rule">
+            {questions.map((q, i) => {
+              if (q.section !== section.id) return null
+              const raw = answers[q.id]
+              const v = raw === undefined ? defaultValue(q) : raw
+              const formatted = formatAnswer(q, v)
+              const companion =
+                q.kind === "file_upload" && q.companion
+                  ? ((answers[q.companion.id] as string | undefined) ?? "").trim()
+                  : ""
+              const empty = (isEmpty(v) || formatted === "") && !companion
+              return (
+                <div key={q.id} className="group flex items-start gap-4 px-4 py-4">
+                  <span className="w-8 shrink-0 font-mono text-xs tracking-widest text-muted uppercase">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <span className="font-mono text-xs tracking-widest text-muted uppercase">
+                      {q.prompt}
+                    </span>
+                    {empty ? (
+                      <span className="text-base font-light tracking-tight text-muted italic">
+                        —
+                      </span>
+                    ) : (
+                      <>
+                        {companion ? (
+                          <span className="text-base font-light tracking-tight text-fg">
+                            {companion}
+                          </span>
+                        ) : null}
+                        {!isEmpty(v) ? (
+                          <ReviewAnswer q={q} value={v} formatted={formatted} />
+                        ) : null}
+                      </>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onEdit(i)}
+                    className="shrink-0 border border-rule px-3 py-2 font-mono text-xs tracking-widest text-muted uppercase transition-colors hover:border-fg hover:text-fg"
+                  >
+                    Edit
+                  </button>
+                </div>
+              )
+            })}
           </div>
-        )
-      })}
+        </div>
+      ))}
     </div>
   )
 }
@@ -639,6 +762,59 @@ function ReviewAnswer({
     return <FileGallery files={value as UploadedFile[]} />
   }
 
+  if (q.kind === "brand_colors") {
+    return (
+      <div className="flex flex-col gap-3">
+        {(value as BrandColor[]).map((c) => (
+          <div key={c.id} className="flex items-start gap-3">
+            <span
+              className="h-8 w-8 shrink-0 border border-rule"
+              style={{ backgroundColor: c.hex }}
+            />
+            <div className="flex flex-col gap-1">
+              <span className="text-sm text-fg">
+                {c.name} <span className="font-mono text-xs text-muted uppercase">{c.hex}</span>
+              </span>
+              <span className="text-sm font-light text-muted">{c.usage}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (q.kind === "asset_groups") {
+    return (
+      <div className="flex flex-col gap-6">
+        {(value as AssetGroup[]).map((g) => (
+          <div key={g.id} className="flex flex-col gap-2">
+            <span className="text-sm text-fg">{g.title}</span>
+            <span className="text-sm font-light text-muted">{g.description}</span>
+            <FileGallery files={g.files} />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (q.kind === "details") {
+    const d = value as DetailsValue
+    return (
+      <div className="flex flex-col gap-2">
+        {q.fields
+          .filter((f) => d[f.key]?.trim())
+          .map((f) => (
+            <div key={f.key} className="flex flex-col">
+              <span className="font-mono text-xs tracking-widest text-muted uppercase">
+                {f.label}
+              </span>
+              <span className="text-sm font-light whitespace-pre-wrap text-fg">{d[f.key]}</span>
+            </div>
+          ))}
+      </div>
+    )
+  }
+
   if (q.kind === "links") {
     const linkValue = value as LinksValue
     const links = linkValue.links.filter((link) => link.trim())
@@ -646,17 +822,23 @@ function ReviewAnswer({
       <div className="flex flex-col gap-4">
         {links.length > 0 ? (
           <div className="flex flex-col gap-2">
-            {links.map((link) => (
-              <a
-                key={link}
-                href={link}
-                target="_blank"
-                rel="noreferrer"
-                className="truncate text-sm font-light text-fg underline decoration-rule underline-offset-4 hover:decoration-fg"
-              >
-                {link}
-              </a>
-            ))}
+            {linkValue.links.map((link, i) =>
+              link.trim() ? (
+                <div key={i} className="flex flex-col gap-1">
+                  <a
+                    href={link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="truncate text-sm font-light text-fg underline decoration-rule underline-offset-4 hover:decoration-fg"
+                  >
+                    {link}
+                  </a>
+                  {linkValue.notes?.[i]?.trim() ? (
+                    <span className="text-sm font-light text-muted">{linkValue.notes[i]}</span>
+                  ) : null}
+                </div>
+              ) : null,
+            )}
           </div>
         ) : null}
         <FileGallery files={linkValue.files} />

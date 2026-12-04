@@ -29,7 +29,8 @@ export const deleteSubmission = mutation({
     const submission = await ctx.db.get(args.id)
     if (!submission) throw new Error("Submission not found")
     const files = [
-      ...(submission.logo ?? []),
+      ...(submission.logo ?? []).flatMap((entry) => ("files" in entry ? entry.files : [entry])),
+      ...(submission.fonts ?? []).flatMap((entry) => entry.files),
       ...(submission.images ?? []),
       ...(submission.imagery ?? []),
       ...(submission.inspiration?.files ?? []),

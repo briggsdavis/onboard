@@ -1,13 +1,145 @@
-import { Archive, ArrowLeft, Trash } from "@phosphor-icons/react"
+import { Archive, ArrowLeft, Moon, Sun, Trash } from "@phosphor-icons/react"
 import { useMutation, useQuery } from "convex/react"
-import { Component, useState, type ReactNode } from "react"
+import {
+  Component,
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { api } from "../convex/_generated/api"
 import type { Doc, Id } from "../convex/_generated/dataModel"
 import { FileGallery } from "./file-preview"
-import { questions, type LinksValue, type UploadedFile } from "./questions"
+import {
+  questions,
+  sections,
+  type AssetGroup,
+  type BrandColor,
+  type LinksValue,
+  type Question,
+  type SectionId,
+  type UploadedFile,
+} from "./questions"
 
 const MONO = "font-mono text-xs uppercase tracking-widest"
-const CREATIVE_IDS = new Set(["logo", "colors", "images", "imagery", "inspiration", "competitors"])
+const BUTTON = `${MONO} flex items-center gap-2 border border-rule px-3 py-2 text-muted transition-colors hover:border-fg hover:text-fg`
+
+// ── Theme ──
+
+type Theme = "dark" | "light"
+const THEME_KEY = "sidebrary.admin.theme"
+const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
+  theme: "dark",
+  toggle: () => {},
+})
+
+function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<Theme>(() =>
+    localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark",
+  )
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem(THEME_KEY, theme)
+  }, [theme])
+  return (
+    <ThemeContext.Provider
+      value={{ theme, toggle: () => setTheme((t) => (t === "dark" ? "light" : "dark")) }}
+    >
+      {children}
+    </ThemeContext.Provider>
+  )
+}
+
+function ThemeToggle() {
+  const { theme, toggle } = useContext(ThemeContext)
+  return (
+    <button
+      onClick={toggle}
+      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      title={theme === "dark" ? "Light mode" : "Dark mode"}
+      className={BUTTON}
+    >
+      {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+      {theme === "dark" ? "Light" : "Dark"}
+    </button>
+  )
+}
+
+// ── Resizable split ──
+
+const SPLIT_KEY = "sidebrary.admin.split"
+const MIN_SPLIT = 25
+const MAX_SPLIT = 75
+
+function SplitPane({ left, right }: { left: ReactNode; right: ReactNode }) {
+  const [split, setSplit] = useState(() => {
+    const saved = Number(localStorage.getItem(SPLIT_KEY))
+    return saved >= MIN_SPLIT && saved <= MAX_SPLIT ? saved : 50
+  })
+  const [dragging, setDragging] = useState(false)
+  const container = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    localStorage.setItem(SPLIT_KEY, String(split))
+  }, [split])
+
+  const clamp = (n: number) => Math.min(MAX_SPLIT, Math.max(MIN_SPLIT, n))
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!dragging || !container.current) return
+    const rect = container.current.getBoundingClientRect()
+    setSplit(clamp(((e.clientX - rect.left) / rect.width) * 100))
+  }
+
+  return (
+    <div
+      ref={container}
+      onPointerMove={onPointerMove}
+      onPointerUp={() => setDragging(false)}
+      className={`flex min-h-0 flex-1 flex-col lg:flex-row ${dragging ? "cursor-col-resize select-none" : ""}`}
+      style={{ "--split": `${split}%` } as React.CSSProperties}
+    >
+      <div className="min-w-0 lg:h-full lg:w-[var(--split)] lg:overflow-y-auto">{left}</div>
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-valuenow={Math.round(split)}
+        aria-valuemin={MIN_SPLIT}
+        aria-valuemax={MAX_SPLIT}
+        aria-label="Resize panels. Double-click to reset."
+        tabIndex={0}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          setDragging(true)
+        }}
+        onPointerMove={onPointerMove}
+        onPointerUp={() => setDragging(false)}
+        onDoubleClick={() => setSplit(50)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") setSplit((s) => clamp(s - 5))
+          if (e.key === "ArrowRight") setSplit((s) => clamp(s + 5))
+        }}
+        className="group relative hidden w-px shrink-0 cursor-col-resize bg-rule outline-none lg:block"
+      >
+        <div className="absolute inset-y-0 -right-2 -left-2 z-10" />
+        <div
+          className={`absolute top-1/2 left-1/2 z-20 flex h-10 w-2.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-bg transition-colors ${
+            dragging
+              ? "border-fg"
+              : "border-rule group-hover:border-fg group-focus-visible:border-fg"
+          }`}
+        >
+          <span className="h-4 w-px bg-muted" />
+        </div>
+      </div>
+      <div className="min-w-0 flex-1 border-t border-rule lg:h-full lg:overflow-y-auto lg:border-t-0">
+        {right}
+      </div>
+    </div>
+  )
+}
 const COLOR_ROLES = ["Primary", "Secondary", "Tertiary", "Accent"]
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -97,16 +229,16 @@ function AdminList({ onSelect }: { onSelect: (id: string) => void }) {
       <div className="mx-auto flex max-w-3xl flex-col gap-10">
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className={`${MONO} text-muted`}>
+            <h1 className="text-3xl font-light tracking-tight">
               {showArchived ? "Archived submissions" : "Submissions"}
+            </h1>
+            <div className="flex gap-2">
+              <button onClick={() => setShowArchived((value) => !value)} className={BUTTON}>
+                <Archive size={14} />
+                {showArchived ? "View active" : "View archived"}
+              </button>
+              <ThemeToggle />
             </div>
-            <button
-              onClick={() => setShowArchived((value) => !value)}
-              className={`${MONO} flex items-center gap-2 border border-rule px-4 py-3 text-muted transition-colors hover:border-fg hover:text-fg`}
-            >
-              <Archive size={14} />
-              {showArchived ? "View active" : "View archived"}
-            </button>
           </div>
           <input
             type="search"
@@ -147,7 +279,7 @@ function AdminList({ onSelect }: { onSelect: (id: string) => void }) {
               <button
                 key={submission._id}
                 onClick={() => onSelect(submission._id)}
-                className="group -mx-2 flex items-center justify-between gap-4 px-2 py-5 text-left transition-colors hover:bg-white/5"
+                className="group -mx-2 flex items-center justify-between gap-4 px-2 py-5 text-left transition-colors hover:bg-fg/5"
               >
                 <span className="text-base font-light tracking-tight text-fg">
                   {submission.business_name || "Unnamed"}
@@ -165,14 +297,102 @@ function AdminList({ onSelect }: { onSelect: (id: string) => void }) {
 }
 
 function AdminField({
-  questionId,
-  prompt,
+  question,
   value,
+  companion,
 }: {
-  questionId: string
-  prompt: string
+  question: Question
   value: unknown
+  companion?: string
 }) {
+  const questionId = question.id
+  const prompt = question.prompt
+
+  if (
+    question.kind === "brand_colors" &&
+    Array.isArray(value) &&
+    value.length > 0 &&
+    typeof value[0] === "object"
+  ) {
+    return (
+      <AdminFieldShell prompt={prompt}>
+        <div className="flex flex-col gap-4">
+          {(value as BrandColor[]).map((c) => (
+            <div key={c.id} className="flex items-start gap-3">
+              <span
+                className="h-12 w-12 shrink-0 border border-rule"
+                style={{ backgroundColor: c.hex }}
+              />
+              <div className="flex flex-col gap-1">
+                <span className="text-base font-light text-fg">
+                  {c.name} <span className="font-mono text-sm text-muted uppercase">{c.hex}</span>
+                </span>
+                <span className="text-sm font-light text-muted">{c.usage}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </AdminFieldShell>
+    )
+  }
+
+  if (
+    question.kind === "asset_groups" &&
+    Array.isArray(value) &&
+    value.length > 0 &&
+    "title" in value[0]
+  ) {
+    return (
+      <AdminFieldShell prompt={prompt}>
+        <div className="flex flex-col gap-8">
+          {(value as AssetGroup[]).map((g) => (
+            <div key={g.id} className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <span className="text-base font-light text-fg">{g.title}</span>
+                <span className="text-sm font-light text-muted">{g.description}</span>
+              </div>
+              <FileGallery files={g.files} downloadable />
+            </div>
+          ))}
+        </div>
+      </AdminFieldShell>
+    )
+  }
+
+  if (question.kind === "details" && value && typeof value === "object") {
+    const d = value as Record<string, string>
+    const filled = question.fields.filter((f) => d[f.key]?.trim())
+    return (
+      <AdminFieldShell prompt={prompt}>
+        {filled.length === 0 ? (
+          <span className="text-base font-light text-muted italic">—</span>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {filled.map((f) => (
+              <div key={f.key} className="flex flex-col gap-1">
+                <span className={`${MONO} text-muted`}>{f.label}</span>
+                <span className="text-base font-light whitespace-pre-wrap text-fg">{d[f.key]}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </AdminFieldShell>
+    )
+  }
+
+  if (companion) {
+    return (
+      <AdminFieldShell prompt={prompt}>
+        <div className="flex flex-col gap-4">
+          <p className="text-base font-light whitespace-pre-wrap text-fg">{companion}</p>
+          {Array.isArray(value) && value.length > 0 ? (
+            <FileGallery files={value as UploadedFile[]} downloadable />
+          ) : null}
+        </div>
+      </AdminFieldShell>
+    )
+  }
+
   if (questionId === "colors" && Array.isArray(value) && value.length > 0) {
     return (
       <AdminFieldShell prompt={prompt}>
@@ -211,18 +431,24 @@ function AdminField({
       <AdminFieldShell prompt={prompt}>
         <div className="flex flex-col gap-5">
           {links.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              {links.map((link) => (
-                <a
-                  key={link}
-                  href={link}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sm font-light break-all text-fg underline decoration-rule underline-offset-4 hover:decoration-fg"
-                >
-                  {link}
-                </a>
-              ))}
+            <div className="flex flex-col gap-4">
+              {linksValue.links.map((link, i) =>
+                link.trim() ? (
+                  <div key={i} className="flex flex-col gap-1">
+                    <a
+                      href={link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-sm font-light break-all text-fg underline decoration-rule underline-offset-4 hover:decoration-fg"
+                    >
+                      {link}
+                    </a>
+                    {linksValue.notes?.[i]?.trim() ? (
+                      <span className="text-sm font-light text-muted">{linksValue.notes[i]}</span>
+                    ) : null}
+                  </div>
+                ) : null,
+              )}
             </div>
           ) : null}
           <FileGallery files={linksValue.files} downloadable />
@@ -259,23 +485,36 @@ function AdminFieldShell({ prompt, children }: { prompt: string; children: React
 
 function DetailColumn({
   submission,
-  creative,
+  sectionIds,
 }: {
   submission: Doc<"submissions">
-  creative: boolean
+  sectionIds: SectionId[]
 }) {
+  const record = submission as Record<string, unknown>
   return (
-    <div>
-      <div className={`${MONO} mb-4 text-muted`}>{creative ? "Creative" : "Project details"}</div>
-      {questions
-        .filter((question) => CREATIVE_IDS.has(question.id) === creative)
-        .map((question) => (
-          <AdminField
-            key={question.id}
-            questionId={question.id}
-            prompt={question.prompt}
-            value={(submission as Record<string, unknown>)[question.id]}
-          />
+    <div className="flex flex-col gap-12">
+      {sections
+        .filter((section) => sectionIds.includes(section.id))
+        .map((section) => (
+          <div key={section.id}>
+            <h2 className="sticky top-0 z-10 -mx-2 mb-2 bg-bg/90 px-2 py-3 text-2xl font-light tracking-tight backdrop-blur">
+              {section.title}
+            </h2>
+            {questions
+              .filter((question) => question.section === section.id)
+              .map((question) => (
+                <AdminField
+                  key={question.id}
+                  question={question}
+                  value={record[question.id]}
+                  companion={
+                    question.kind === "file_upload" && question.companion
+                      ? ((record[question.companion.id] as string | undefined) ?? "").trim()
+                      : undefined
+                  }
+                />
+              ))}
+          </div>
         ))}
     </div>
   )
@@ -343,49 +582,48 @@ function AdminDetail({ id, onBack }: { id: string; onBack: () => void }) {
   }
 
   return (
-    <main className="min-h-screen lg:h-screen lg:overflow-hidden">
-      <div className="grid min-h-screen lg:h-screen lg:grid-cols-2">
-        <section className="border-rule px-8 pt-24 pb-16 lg:h-screen lg:overflow-y-auto lg:border-r lg:px-12">
-          <DetailColumn submission={submission} creative />
-        </section>
-        <section className="px-8 pt-12 pb-16 lg:h-screen lg:overflow-y-auto lg:px-12 lg:pt-24">
-          <div className="mb-10 flex flex-col gap-8">
-            <button
-              onClick={onBack}
-              className={`${MONO} group flex items-center gap-2 self-start border border-rule px-4 py-3 text-muted transition-colors hover:border-fg hover:text-fg`}
-            >
-              <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-1" />
-              Back
-            </button>
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-light tracking-tight">{name}</h1>
-                <span className={`${MONO} text-muted`}>{formatDate(submission.submittedAt)}</span>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  onClick={async () => {
-                    await setArchived({ id: submission._id, archived: !submission.archived })
-                    onBack()
-                  }}
-                  className={`${MONO} flex items-center gap-2 border border-rule px-4 py-3 text-muted transition-colors hover:border-fg hover:text-fg`}
-                >
-                  <Archive size={14} />
-                  {submission.archived ? "Restore" : "Archive"}
-                </button>
-                <button
-                  onClick={() => setConfirmingDelete(true)}
-                  className={`${MONO} flex items-center gap-2 border border-rule px-4 py-3 text-muted transition-colors hover:border-fg hover:text-fg`}
-                >
-                  <Trash size={14} />
-                  Delete
-                </button>
-              </div>
-            </div>
+    <main className="flex min-h-screen flex-col lg:h-screen">
+      <header className="sticky top-0 z-40 flex flex-wrap items-center gap-4 border-b border-rule bg-bg/90 py-4 pr-6 pl-24 backdrop-blur sm:pr-8">
+        <button onClick={onBack} className={`${BUTTON} group`}>
+          <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-1" />
+          All
+        </button>
+        <div className="flex min-w-0 flex-1 items-baseline gap-3">
+          <h1 className="truncate text-2xl font-light tracking-tight">{name}</h1>
+          <span className={`${MONO} shrink-0 text-muted`}>
+            {formatDate(submission.submittedAt)}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={async () => {
+              await setArchived({ id: submission._id, archived: !submission.archived })
+              onBack()
+            }}
+            className={BUTTON}
+          >
+            <Archive size={14} />
+            {submission.archived ? "Restore" : "Archive"}
+          </button>
+          <button onClick={() => setConfirmingDelete(true)} className={BUTTON}>
+            <Trash size={14} />
+            Delete
+          </button>
+          <ThemeToggle />
+        </div>
+      </header>
+      <SplitPane
+        left={
+          <div className="px-8 py-10 lg:px-12">
+            <DetailColumn submission={submission} sectionIds={["company", "extras"]} />
           </div>
-          <DetailColumn submission={submission} creative={false} />
-        </section>
-      </div>
+        }
+        right={
+          <div className="px-8 py-10 lg:px-12">
+            <DetailColumn submission={submission} sectionIds={["branding"]} />
+          </div>
+        }
+      />
       {confirmingDelete ? (
         <DeleteConfirmation
           name={name}
@@ -408,8 +646,10 @@ function AdminInner() {
 
 export default function Admin() {
   return (
-    <ErrorBoundary>
-      <AdminInner />
-    </ErrorBoundary>
+    <ThemeProvider>
+      <ErrorBoundary>
+        <AdminInner />
+      </ErrorBoundary>
+    </ThemeProvider>
   )
 }

@@ -386,10 +386,14 @@ export function FileUpload({
   q,
   value,
   onChange,
+  companionValue,
+  onCompanionChange,
 }: {
   q: Extract<Question, { kind: "file_upload" }>
   value: UploadedFile[]
   onChange: (v: UploadedFile[]) => void
+  companionValue?: string
+  onCompanionChange?: (v: string) => void
 }) {
   const ref = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState(0)
@@ -444,6 +448,20 @@ export function FileUpload({
 
   return (
     <div className="flex flex-col gap-6">
+      {q.companion && onCompanionChange && (
+        <label className="flex flex-col gap-2">
+          <span className="font-mono text-xs tracking-widest text-muted uppercase">
+            Describe the imagery you want
+          </span>
+          <textarea
+            rows={3}
+            value={companionValue ?? ""}
+            placeholder={q.companion.placeholder}
+            onChange={(e) => onCompanionChange(e.target.value)}
+            className="w-full resize-none border-b border-rule bg-transparent pb-2 text-base font-light text-fg placeholder:text-muted focus:border-fg focus:outline-none"
+          />
+        </label>
+      )}
       <div
         onClick={() => ref.current?.click()}
         onDragOver={(e) => e.preventDefault()}
@@ -531,22 +549,35 @@ export function SingleSelect({
   }, [isOther])
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-2" role="radiogroup">
       {q.options.map((opt) => {
         const active = value === opt.value
         return (
           <button
             key={opt.value}
+            role="radio"
+            aria-checked={active}
             onClick={() => onChange(opt.value)}
-            className="flex items-baseline gap-6 border-t border-rule px-4 py-4 text-left transition-colors last:border-b hover:bg-white/5"
+            className={`group flex items-center gap-4 border px-5 py-4 text-left transition-all duration-200 active:scale-[0.99] ${
+              active
+                ? "border-fg bg-fg text-bg"
+                : "border-white/20 bg-white/[0.03] text-fg hover:border-white/60 hover:bg-white/[0.07]"
+            }`}
           >
             <span
-              className={`text-lg font-light tracking-tight ${active ? "text-fg" : "text-muted"}`}
+              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                active ? "border-bg" : "border-white/50 group-hover:border-fg"
+              }`}
             >
-              {opt.label}
+              {active && <span className="h-2 w-2 rounded-full bg-bg" />}
             </span>
+            <span className="text-lg font-normal tracking-tight">{opt.label}</span>
             {opt.blurb && (
-              <span className="ml-auto hidden max-w-xs text-right text-sm text-muted sm:block">
+              <span
+                className={`ml-auto hidden max-w-xs text-right text-sm sm:block ${
+                  active ? "text-bg/70" : "text-white/60"
+                }`}
+              >
                 {opt.blurb}
               </span>
             )}
@@ -566,11 +597,20 @@ export function SingleSelect({
               onChange("other:")
             }
           }}
-          className="flex cursor-pointer items-baseline gap-6 border-t border-b border-rule px-4 py-4 text-left transition-colors hover:bg-white/5"
+          className={`group flex cursor-pointer items-center gap-4 border px-5 py-4 text-left transition-all duration-200 ${
+            isOther
+              ? "border-fg bg-white/[0.07]"
+              : "border-white/20 bg-white/[0.03] hover:border-white/60 hover:bg-white/[0.07]"
+          }`}
         >
           <span
-            className={`text-lg font-light tracking-tight ${isOther ? "text-fg" : "text-muted"}`}
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+              isOther ? "border-fg" : "border-white/50 group-hover:border-fg"
+            }`}
           >
+            {isOther && <span className="h-2 w-2 rounded-full bg-fg" />}
+          </span>
+          <span className="shrink-0 text-lg font-normal tracking-tight text-fg">
             {q.allowOther.label}
           </span>
           <input
@@ -833,12 +873,13 @@ export function MultiSelect({
               key={opt.value}
               onClick={() => !disabled && toggle(opt.value)}
               disabled={disabled}
-              className={`border px-4 py-2 text-base font-light tracking-tight transition-colors ${
+              aria-pressed={active}
+              className={`border px-4 py-2.5 text-base font-normal tracking-tight transition-all duration-200 active:scale-[0.97] ${
                 active
                   ? "border-fg bg-fg text-bg"
                   : disabled
-                    ? "cursor-not-allowed border-rule text-muted opacity-30"
-                    : "border-rule text-muted hover:border-fg hover:text-fg"
+                    ? "cursor-not-allowed border-white/10 text-white/40"
+                    : "border-white/25 bg-white/[0.03] text-fg hover:border-white/70 hover:bg-white/[0.08]"
               }`}
             >
               {opt.label}
@@ -849,7 +890,7 @@ export function MultiSelect({
           <button
             onClick={addOther}
             disabled={atMax}
-            className={`flex items-center gap-2 border border-rule px-4 py-2 text-base font-light tracking-tight text-muted transition-colors ${atMax ? "cursor-not-allowed opacity-30" : "hover:border-fg hover:text-fg"}`}
+            className={`flex items-center gap-2 border border-dashed px-4 py-2.5 text-base font-normal tracking-tight transition-all duration-200 ${atMax ? "cursor-not-allowed border-white/10 text-white/40" : "border-white/30 text-fg hover:border-white/70 hover:bg-white/[0.08]"}`}
           >
             <Plus size={14} weight="regular" />
             {q.allowOther.label}
@@ -991,14 +1032,21 @@ export function LinksField({
   const [error, setError] = useState<string | null>(null)
   const generateUploadUrl = useMutation(api.files.generateUploadUrl)
 
+  const notes = links.map((_, i) => value.notes?.[i] ?? "")
   const setLink = (i: number, v: string) =>
-    onChange({ ...value, links: links.map((l, idx) => (idx === i ? v : l)) })
+    onChange({ ...value, notes, links: links.map((l, idx) => (idx === i ? v : l)) })
+  const setNote = (i: number, v: string) =>
+    onChange({ ...value, notes: notes.map((n, idx) => (idx === i ? v : n)) })
   const addLink = () => {
-    onChange({ ...value, links: [...links, ""] })
+    onChange({ ...value, links: [...links, ""], notes: [...notes, ""] })
     setTimeout(() => lastInputRef.current?.focus(), 0)
   }
   const removeLink = (i: number) =>
-    onChange({ ...value, links: links.filter((_, idx) => idx !== i) })
+    onChange({
+      ...value,
+      links: links.filter((_, idx) => idx !== i),
+      notes: notes.filter((_, idx) => idx !== i),
+    })
 
   const uploadOne = async (file: File): Promise<UploadedFile> => {
     const uploadUrl = await generateUploadUrl()
@@ -1042,32 +1090,45 @@ export function LinksField({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         {links.map((link, i) => (
-          <div key={i} className="group flex items-center gap-3">
-            <span className="w-6 font-mono text-xs tracking-widest text-muted uppercase">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <input
-              ref={i === links.length - 1 ? lastInputRef : undefined}
-              autoFocus={i === links.length - 1 && link === ""}
-              type="url"
-              value={link}
-              placeholder={q.placeholder ?? "https://…"}
-              onChange={(e) => setLink(i, e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault()
-                  if (link.trim() !== "") addLink()
-                }
-              }}
-              className="flex-1 border-b border-rule bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-muted focus:outline-none"
-            />
-            <button
-              onClick={() => removeLink(i)}
-              aria-label="Remove link"
-              className="text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-fg"
-            >
-              <X size={16} weight="regular" />
-            </button>
+          <div key={i} className="flex flex-col gap-2">
+            <div className="group flex items-center gap-3">
+              <span className="w-6 font-mono text-xs tracking-widest text-muted uppercase">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <input
+                ref={i === links.length - 1 ? lastInputRef : undefined}
+                autoFocus={i === links.length - 1 && link === ""}
+                type="url"
+                value={link}
+                placeholder={q.placeholder ?? "https://…"}
+                onChange={(e) => setLink(i, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault()
+                    if (link.trim() !== "") addLink()
+                  }
+                }}
+                className="flex-1 border-b border-rule bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-muted focus:outline-none"
+              />
+              <button
+                onClick={() => removeLink(i)}
+                aria-label="Remove link"
+                className="text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-fg"
+              >
+                <X size={16} weight="regular" />
+              </button>
+            </div>
+            {q.notes && (
+              <textarea
+                rows={2}
+                value={notes[i]}
+                placeholder={q.notes.placeholder}
+                onChange={(e) => setNote(i, e.target.value)}
+                className={`ml-9 w-[calc(100%-2.25rem)] resize-none border-b bg-transparent pb-1 text-sm font-light text-fg placeholder:text-muted focus:outline-none ${
+                  q.notes.required && link.trim() && !notes[i].trim() ? "border-fg" : "border-rule"
+                }`}
+              />
+            )}
           </div>
         ))}
         <button

@@ -1573,16 +1573,21 @@ const GRAPHICS = [G01, G02, G03, G04, G05, G06, G07, G08, G09, G10, G11, G12, G1
 
 export function QuestionGraphic({
   index,
+  questionId,
   isReview,
   selection,
   activeVibe,
 }: {
   index: number
+  questionId?: string
   isReview: boolean
   selection?: string[]
   activeVibe?: string
 }) {
   if (isReview) return <GReview />
-  const Graphic = GRAPHICS[index] ?? G01
-  return index === 3 ? <G04 selection={selection} activeVibe={activeVibe} /> : <Graphic />
+  if (questionId === "vibe") return <G04 selection={selection} activeVibe={activeVibe} />
+  // G04 is the vibe graphic; keep it for the vibe question only.
+  const pool = GRAPHICS.filter((g) => g !== G04)
+  const Graphic = pool[index % pool.length] ?? G01
+  return <Graphic />
 }
