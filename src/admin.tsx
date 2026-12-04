@@ -24,7 +24,7 @@ import {
 } from "./questions"
 
 const MONO = "font-mono text-xs uppercase tracking-widest"
-const BUTTON = `${MONO} flex items-center gap-2 border border-rule px-3 py-2 text-muted transition-colors hover:border-fg hover:text-fg`
+const BUTTON = `${MONO} flex items-center gap-2 border border-fg px-3 py-2 text-fg transition-colors hover:bg-fg hover:text-bg`
 
 // ── Theme ──
 
@@ -245,7 +245,7 @@ function AdminList({ onSelect }: { onSelect: (id: string) => void }) {
             placeholder="Search by client name…"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-full border-b border-rule bg-transparent pb-3 text-base font-light text-fg placeholder:text-muted focus:border-fg focus:outline-none"
+            className="w-full border-b border-fg/50 bg-transparent pb-3 text-base font-light text-fg placeholder:text-fg/45 focus:border-fg focus:outline-none"
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-2">
@@ -254,7 +254,7 @@ function AdminList({ onSelect }: { onSelect: (id: string) => void }) {
                 type="date"
                 value={from}
                 onChange={(event) => setFrom(event.target.value)}
-                className="border border-rule bg-transparent px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase focus:border-fg focus:outline-none"
+                className="border border-fg bg-transparent px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase focus:border-fg focus:outline-none"
               />
             </label>
             <label className="flex flex-col gap-2">
@@ -263,7 +263,7 @@ function AdminList({ onSelect }: { onSelect: (id: string) => void }) {
                 type="date"
                 value={to}
                 onChange={(event) => setTo(event.target.value)}
-                className="border border-rule bg-transparent px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase focus:border-fg focus:outline-none"
+                className="border border-fg bg-transparent px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase focus:border-fg focus:outline-none"
               />
             </label>
           </div>
@@ -540,7 +540,7 @@ function DeleteConfirmation({
         <div className="flex flex-wrap gap-3">
           <button
             onClick={onCancel}
-            className={`${MONO} border border-rule px-4 py-3 text-muted transition-colors hover:border-fg hover:text-fg`}
+            className={`${MONO} border border-fg px-4 py-3 text-fg transition-colors hover:bg-fg hover:text-bg`}
           >
             Cancel
           </button>
@@ -568,7 +568,7 @@ function AdminDetail({ id, onBack }: { id: string; onBack: () => void }) {
   if (submission === null) {
     return (
       <main className="min-h-screen px-8 py-24">
-        <button onClick={onBack} className={`${MONO} border border-rule px-4 py-3 text-muted`}>
+        <button onClick={onBack} className={`${MONO} border border-fg px-4 py-3 text-fg`}>
           Back
         </button>
       </main>

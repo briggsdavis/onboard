@@ -191,7 +191,7 @@ export function LandingPage({
           <div className="flex flex-col items-start gap-5">
             <button
               onClick={onContinue}
-              className="group flex items-center gap-2 border border-rule px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:border-fg"
+              className="group flex items-center gap-2 border border-fg px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
             >
               {hasProgress ? "Continue questionnaire" : "Begin questionnaire"}
               <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
@@ -199,7 +199,7 @@ export function LandingPage({
             {hasProgress && (
               <button
                 onClick={onStartNew}
-                className="group flex items-center gap-2 border border-rule px-4 py-3 font-mono text-xs tracking-widest text-muted uppercase transition-colors hover:border-fg hover:text-fg"
+                className="group flex items-center gap-2 border border-fg px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
               >
                 Start new
                 <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />

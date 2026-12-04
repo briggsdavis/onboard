@@ -16,8 +16,8 @@ import {
 
 const MONO = "font-mono text-xs tracking-widest uppercase"
 const INPUT =
-  "w-full border-b border-rule bg-transparent pb-1 text-base font-light text-fg placeholder:text-muted focus:border-fg focus:outline-none"
-const ADD_BUTTON = `${MONO} flex items-center gap-2 self-start border border-rule px-4 py-2 text-muted transition-colors enabled:hover:border-fg enabled:hover:text-fg disabled:opacity-30`
+  "w-full border-b border-fg/50 bg-transparent pb-1 text-base font-light text-fg placeholder:text-fg/45 focus:border-fg focus:outline-none"
+const ADD_BUTTON = `${MONO} flex items-center gap-2 self-start border border-fg px-4 py-2 text-fg transition-colors hover:bg-fg hover:text-bg disabled:pointer-events-none disabled:border-fg/40 disabled:text-fg/45`
 
 export function useUploader() {
   const generateUploadUrl = useMutation(api.files.generateUploadUrl)
@@ -231,7 +231,7 @@ function AssetGroupCard({
             e.preventDefault()
             addFiles(e.dataTransfer.files)
           }}
-          className="flex cursor-pointer items-center justify-center gap-3 border border-dashed border-rule px-4 py-5 text-muted transition-colors hover:border-fg hover:text-fg"
+          className="flex cursor-pointer items-center justify-center gap-3 border border-dashed border-fg/60 px-4 py-5 text-fg transition-colors hover:border-fg hover:bg-fg/5"
         >
           <UploadSimple size={16} />
           <span className={MONO}>

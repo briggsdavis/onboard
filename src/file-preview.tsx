@@ -52,7 +52,7 @@ export function FilePreview({
         <button
           type="button"
           onClick={() => triggerDownload(url, file.name)}
-          className={`${MONO} flex items-center gap-2 self-start border border-rule px-3 py-2 text-muted transition-colors hover:border-fg hover:text-fg`}
+          className={`${MONO} flex items-center gap-2 self-start border border-fg px-3 py-2 text-fg transition-colors hover:bg-fg hover:text-bg`}
         >
           <DownloadSimple size={14} />
           Download
@@ -91,7 +91,7 @@ export function FileGallery({
           type="button"
           onClick={downloadAll}
           disabled={!urls}
-          className={`${MONO} flex items-center gap-2 self-start border border-rule px-3 py-2 text-muted transition-colors hover:border-fg hover:text-fg disabled:opacity-30`}
+          className={`${MONO} flex items-center gap-2 self-start border border-fg px-3 py-2 text-fg transition-colors hover:bg-fg hover:text-bg disabled:pointer-events-none disabled:border-fg/40 disabled:text-fg/45`}
         >
           <DownloadSimple size={14} />
           Download all

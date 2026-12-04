@@ -360,7 +360,7 @@ export default function App() {
             </p>
             <button
               onClick={submit}
-              className="group flex items-center gap-2 self-start border border-rule px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:border-fg"
+              className="group flex items-center gap-2 self-start border border-fg px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
             >
               Try again
               <ArrowRight
@@ -434,7 +434,7 @@ export default function App() {
                   {index === 0 ? (
                     <button
                       onClick={() => setScreen("landing")}
-                      className="group flex items-center gap-2 border border-rule px-4 py-3 font-mono text-xs tracking-widest text-muted uppercase transition-colors hover:border-fg hover:text-fg"
+                      className="group flex items-center gap-2 border border-fg px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
                     >
                       <ArrowLeft
                         size={14}
@@ -446,7 +446,7 @@ export default function App() {
                   ) : (
                     <button
                       onClick={prev}
-                      className="group flex items-center gap-2 border border-rule px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:border-fg"
+                      className="group flex items-center gap-2 border border-fg px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
                     >
                       <ArrowLeft
                         size={14}
@@ -459,7 +459,7 @@ export default function App() {
                   <button
                     onClick={next}
                     disabled={!canAdvance}
-                    className="group flex items-center gap-2 border border-rule px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:border-fg disabled:opacity-15"
+                    className="group flex items-center gap-2 border border-fg px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg disabled:pointer-events-none disabled:border-fg/40 disabled:text-fg/45"
                   >
                     {isReview ? "Submit" : "Next"}
                     <ArrowRight
@@ -471,7 +471,7 @@ export default function App() {
                   {!isReview && reachedReview ? (
                     <button
                       onClick={() => setState((state) => ({ ...state, index: REVIEW_INDEX }))}
-                      className="group flex items-center gap-2 border border-rule px-4 py-3 font-mono text-xs tracking-widest text-muted uppercase transition-colors hover:border-fg hover:text-fg"
+                      className="group flex items-center gap-2 border border-fg px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
                     >
                       Back to review
                       <ArrowRight
@@ -717,7 +717,7 @@ function ReviewSummary({ answers, onEdit }: { answers: Answers; onEdit: (index: 
                   <button
                     type="button"
                     onClick={() => onEdit(i)}
-                    className="shrink-0 border border-rule px-3 py-2 font-mono text-xs tracking-widest text-muted uppercase transition-colors hover:border-fg hover:text-fg"
+                    className="shrink-0 border border-fg px-3 py-2 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
                   >
                     Edit
                   </button>

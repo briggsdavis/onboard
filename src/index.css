@@ -3,8 +3,8 @@
 @theme {
   --color-bg: #000000;
   --color-fg: #ffffff;
-  --color-muted: #6b6b6b;
-  --color-rule: #1f1f1f;
+  --color-muted: #c4c4c4;
+  --color-rule: #5a5a5a;
   --font-sans: "Geist Variable", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --default-font-family: var(--font-sans);

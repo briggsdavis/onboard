@@ -50,7 +50,7 @@ export function ShortText({
           onSubmit()
         }
       }}
-      className="w-full border-b border-rule bg-transparent pb-2 text-2xl font-light tracking-tight text-fg placeholder:text-muted focus:outline-none"
+      className="w-full border-b border-fg/50 bg-transparent pb-2 text-2xl font-light tracking-tight text-fg placeholder:text-fg/45 focus:outline-none"
     />
   )
 }
@@ -79,7 +79,7 @@ export function LongText({
         }
       }}
       rows={4}
-      className="w-full resize-none border-b border-rule bg-transparent pb-2 text-xl font-light tracking-tight text-fg placeholder:text-muted focus:outline-none"
+      className="w-full resize-none border-b border-fg/50 bg-transparent pb-2 text-xl font-light tracking-tight text-fg placeholder:text-fg/45 focus:outline-none"
     />
   )
 }
@@ -170,11 +170,11 @@ function ColorPickerPopover({
             if (e.key === "Enter") commit()
           }}
           prefixed={false}
-          className="w-24 border-b border-rule bg-transparent pb-1 font-mono text-sm text-fg uppercase focus:outline-none"
+          className="w-24 border-b border-fg/50 bg-transparent pb-1 font-mono text-sm text-fg uppercase focus:outline-none"
         />
         <button
           onClick={commit}
-          className="ml-auto border border-rule px-3 py-1 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
+          className="ml-auto border border-fg px-3 py-1 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
         >
           Add
         </button>
@@ -323,13 +323,13 @@ export function ColorField({
               }}
               aria-describedby={hexError ? "custom-hex-error" : undefined}
               aria-invalid={hexError ? true : undefined}
-              className="min-w-0 flex-1 bg-transparent pl-1 font-mono text-base tracking-widest text-fg uppercase placeholder:text-muted focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent pl-1 font-mono text-base tracking-widest text-fg uppercase placeholder:text-fg/45 focus:outline-none"
             />
           </div>
           <button
             type="button"
             onClick={addHex}
-            className="border border-rule px-4 py-2 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:border-fg disabled:opacity-30"
+            className="border border-fg px-4 py-2 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg disabled:pointer-events-none disabled:border-fg/40 disabled:text-fg/45"
             disabled={value.length >= max}
           >
             Add
@@ -458,7 +458,7 @@ export function FileUpload({
             value={companionValue ?? ""}
             placeholder={q.companion.placeholder}
             onChange={(e) => onCompanionChange(e.target.value)}
-            className="w-full resize-none border-b border-rule bg-transparent pb-2 text-base font-light text-fg placeholder:text-muted focus:border-fg focus:outline-none"
+            className="w-full resize-none border-b border-fg/50 bg-transparent pb-2 text-base font-light text-fg placeholder:text-fg/45 focus:border-fg focus:outline-none"
           />
         </label>
       )}
@@ -469,9 +469,9 @@ export function FileUpload({
           e.preventDefault()
           handle(e.dataTransfer.files)
         }}
-        className="cursor-pointer border border-rule px-6 py-10 text-center transition-colors hover:border-fg"
+        className="cursor-pointer border border-dashed border-fg/60 px-6 py-10 text-center transition-colors hover:border-fg"
       >
-        <div className="flex flex-col items-center gap-3 text-muted">
+        <div className="flex flex-col items-center gap-3 text-fg">
           <UploadSimple size={20} weight="regular" />
           <span className="font-mono text-xs tracking-widest uppercase">
             {pending > 0 ? `Uploading ${pending}...` : "Drop files or click to browse"}
@@ -499,7 +499,7 @@ export function FileUpload({
                     className="h-full w-full border border-rule object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center border border-rule px-2 text-center font-mono text-xs tracking-widest break-all text-muted uppercase">
+                  <div className="flex h-full w-full items-center justify-center border border-fg px-2 text-center font-mono text-xs tracking-widest break-all text-fg uppercase">
                     {f.name}
                   </div>
                 )}
@@ -516,7 +516,7 @@ export function FileUpload({
                   value={f.label ?? LOGO_LABELS[i]}
                   aria-label={`Title for ${f.name}`}
                   onChange={(event) => rename(i, event.target.value)}
-                  className="w-full border-b border-rule bg-transparent pb-1 text-sm font-light text-fg placeholder:text-muted focus:border-fg focus:outline-none"
+                  className="w-full border-b border-fg/50 bg-transparent pb-1 text-sm font-light text-fg placeholder:text-fg/45 focus:border-fg focus:outline-none"
                 />
               )}
               {!q.editableLabels && (
@@ -561,12 +561,12 @@ export function SingleSelect({
             className={`group flex items-center gap-4 border px-5 py-4 text-left transition-all duration-200 active:scale-[0.99] ${
               active
                 ? "border-fg bg-fg text-bg"
-                : "border-white/20 bg-white/[0.03] text-fg hover:border-white/60 hover:bg-white/[0.07]"
+                : "border-white/50 bg-white/[0.03] text-fg hover:border-white hover:bg-white/[0.07]"
             }`}
           >
             <span
               className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                active ? "border-bg" : "border-white/50 group-hover:border-fg"
+                active ? "border-bg" : "border-white/80 group-hover:border-fg"
               }`}
             >
               {active && <span className="h-2 w-2 rounded-full bg-bg" />}
@@ -575,7 +575,7 @@ export function SingleSelect({
             {opt.blurb && (
               <span
                 className={`ml-auto hidden max-w-xs text-right text-sm sm:block ${
-                  active ? "text-bg/70" : "text-white/60"
+                  active ? "text-bg/70" : "text-white/85"
                 }`}
               >
                 {opt.blurb}
@@ -600,12 +600,12 @@ export function SingleSelect({
           className={`group flex cursor-pointer items-center gap-4 border px-5 py-4 text-left transition-all duration-200 ${
             isOther
               ? "border-fg bg-white/[0.07]"
-              : "border-white/20 bg-white/[0.03] hover:border-white/60 hover:bg-white/[0.07]"
+              : "border-white/50 bg-white/[0.03] hover:border-white hover:bg-white/[0.07]"
           }`}
         >
           <span
             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-              isOther ? "border-fg" : "border-white/50 group-hover:border-fg"
+              isOther ? "border-fg" : "border-white/80 group-hover:border-fg"
             }`}
           >
             {isOther && <span className="h-2 w-2 rounded-full bg-fg" />}
@@ -621,7 +621,7 @@ export function SingleSelect({
             tabIndex={isOther ? 0 : -1}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => onChange(`other:${e.target.value}`)}
-            className={`ml-auto w-full max-w-xs bg-transparent text-right text-base font-light text-fg placeholder:text-muted focus:outline-none ${isOther ? "" : "pointer-events-none opacity-0"}`}
+            className={`ml-auto w-full max-w-xs bg-transparent text-right text-base font-light text-fg placeholder:text-fg/45 focus:outline-none ${isOther ? "" : "pointer-events-none opacity-0"}`}
           />
         </div>
       )}
@@ -782,12 +782,12 @@ export function ListField({
               value={item.name}
               placeholder={`${noun.charAt(0).toUpperCase() + noun.slice(1)} name`}
               onChange={(e) => update(item.id, { name: e.target.value })}
-              className="flex-1 border-b border-rule bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-muted focus:outline-none"
+              className="flex-1 border-b border-fg/50 bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-fg/45 focus:outline-none"
             />
             <button
               onClick={() => remove(item.id)}
               aria-label="Remove"
-              className="text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-fg"
+              className="text-muted transition-colors hover:text-fg"
             >
               <X size={16} weight="regular" />
             </button>
@@ -797,13 +797,13 @@ export function ListField({
             placeholder="Description (optional)"
             onChange={(e) => update(item.id, { description: e.target.value })}
             rows={2}
-            className="ml-9 w-[calc(100%-2.25rem)] resize-none bg-transparent pb-1 text-sm font-light text-fg placeholder:text-muted focus:outline-none"
+            className="ml-9 w-[calc(100%-2.25rem)] resize-none bg-transparent pb-1 text-sm font-light text-fg placeholder:text-fg/45 focus:outline-none"
           />
         </div>
       ))}
       <button
         onClick={add}
-        className="flex items-center gap-2 self-start border border-rule px-4 py-2 font-mono text-xs tracking-widest text-muted uppercase transition-colors hover:border-fg hover:text-fg"
+        className="flex items-center gap-2 self-start border border-fg px-4 py-2 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
       >
         <Plus size={14} weight="regular" />
         Add {noun}
@@ -878,8 +878,8 @@ export function MultiSelect({
                 active
                   ? "border-fg bg-fg text-bg"
                   : disabled
-                    ? "cursor-not-allowed border-white/10 text-white/40"
-                    : "border-white/25 bg-white/[0.03] text-fg hover:border-white/70 hover:bg-white/[0.08]"
+                    ? "cursor-not-allowed border-white/30 text-white/55"
+                    : "border-white/55 bg-white/[0.03] text-fg hover:border-white hover:bg-white/[0.08]"
               }`}
             >
               {opt.label}
@@ -890,7 +890,7 @@ export function MultiSelect({
           <button
             onClick={addOther}
             disabled={atMax}
-            className={`flex items-center gap-2 border border-dashed px-4 py-2.5 text-base font-normal tracking-tight transition-all duration-200 ${atMax ? "cursor-not-allowed border-white/10 text-white/40" : "border-white/30 text-fg hover:border-white/70 hover:bg-white/[0.08]"}`}
+            className={`flex items-center gap-2 border border-dashed px-4 py-2.5 text-base font-normal tracking-tight transition-all duration-200 ${atMax ? "cursor-not-allowed border-white/30 text-white/55" : "border-white/60 text-fg hover:border-white hover:bg-white/[0.08]"}`}
           >
             <Plus size={14} weight="regular" />
             {q.allowOther.label}
@@ -918,12 +918,12 @@ export function MultiSelect({
                       if (text.trim() !== "") addOther()
                     }
                   }}
-                  className="flex-1 border-b border-rule bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-muted focus:outline-none"
+                  className="flex-1 border-b border-fg/50 bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-fg/45 focus:outline-none"
                 />
                 <button
                   onClick={() => removeAt(vi)}
                   aria-label="Remove"
-                  className="text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-fg"
+                  className="text-muted transition-colors hover:text-fg"
                 >
                   <X size={16} weight="regular" />
                 </button>
@@ -967,12 +967,12 @@ export function OfferingsField({
               value={item.name}
               placeholder={item.kind === "product" ? "Product name" : "Service name"}
               onChange={(e) => update(item.id, { name: e.target.value })}
-              className="flex-1 border-b border-rule bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-muted focus:outline-none"
+              className="flex-1 border-b border-fg/50 bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-fg/45 focus:outline-none"
             />
             <button
               onClick={() => remove(item.id)}
               aria-label="Remove"
-              className="text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-fg"
+              className="text-muted transition-colors hover:text-fg"
             >
               <X size={16} weight="regular" />
             </button>
@@ -982,7 +982,7 @@ export function OfferingsField({
             placeholder="Description (optional)"
             onChange={(e) => update(item.id, { description: e.target.value })}
             rows={2}
-            className="ml-9 w-[calc(100%-2.25rem)] resize-none bg-transparent pb-1 text-sm font-light text-fg placeholder:text-muted focus:outline-none"
+            className="ml-9 w-[calc(100%-2.25rem)] resize-none bg-transparent pb-1 text-sm font-light text-fg placeholder:text-fg/45 focus:outline-none"
           />
           <div className="ml-9 flex gap-2">
             {(["service", "product"] as const).map((k) => {
@@ -994,7 +994,7 @@ export function OfferingsField({
                   className={`border px-3 py-1 font-mono text-xs tracking-widest uppercase transition-colors ${
                     active
                       ? "border-fg bg-fg text-bg"
-                      : "border-rule text-muted hover:border-fg hover:text-fg"
+                      : "border-rule text-fg hover:bg-fg hover:text-bg"
                   }`}
                 >
                   {k}
@@ -1006,7 +1006,7 @@ export function OfferingsField({
       ))}
       <button
         onClick={add}
-        className="flex items-center gap-2 self-start border border-rule px-4 py-2 font-mono text-xs tracking-widest text-muted uppercase transition-colors hover:border-fg hover:text-fg"
+        className="flex items-center gap-2 self-start border border-fg px-4 py-2 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
       >
         <Plus size={14} weight="regular" />
         Add {value.length === 0 ? "service or product" : "another"}
@@ -1108,12 +1108,12 @@ export function LinksField({
                     if (link.trim() !== "") addLink()
                   }
                 }}
-                className="flex-1 border-b border-rule bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-muted focus:outline-none"
+                className="flex-1 border-b border-fg/50 bg-transparent pb-1 text-lg font-light tracking-tight text-fg placeholder:text-fg/45 focus:outline-none"
               />
               <button
                 onClick={() => removeLink(i)}
                 aria-label="Remove link"
-                className="text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-fg"
+                className="text-muted transition-colors hover:text-fg"
               >
                 <X size={16} weight="regular" />
               </button>
@@ -1124,7 +1124,7 @@ export function LinksField({
                 value={notes[i]}
                 placeholder={q.notes.placeholder}
                 onChange={(e) => setNote(i, e.target.value)}
-                className={`ml-9 w-[calc(100%-2.25rem)] resize-none border-b bg-transparent pb-1 text-sm font-light text-fg placeholder:text-muted focus:outline-none ${
+                className={`ml-9 w-[calc(100%-2.25rem)] resize-none border-b bg-transparent pb-1 text-sm font-light text-fg placeholder:text-fg/45 focus:outline-none ${
                   q.notes.required && link.trim() && !notes[i].trim() ? "border-fg" : "border-rule"
                 }`}
               />
@@ -1133,7 +1133,7 @@ export function LinksField({
         ))}
         <button
           onClick={addLink}
-          className="flex items-center gap-2 self-start border border-rule px-4 py-2 font-mono text-xs tracking-widest text-muted uppercase transition-colors hover:border-fg hover:text-fg"
+          className="flex items-center gap-2 self-start border border-fg px-4 py-2 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
         >
           <Plus size={14} weight="regular" />
           Add link
@@ -1154,9 +1154,9 @@ export function LinksField({
               e.preventDefault()
               handleFiles(e.dataTransfer.files)
             }}
-            className="cursor-pointer border border-rule px-6 py-8 text-center transition-colors hover:border-fg"
+            className="cursor-pointer border border-dashed border-fg/60 px-6 py-8 text-center transition-colors hover:border-fg"
           >
-            <div className="flex flex-col items-center gap-3 text-muted">
+            <div className="flex flex-col items-center gap-3 text-fg">
               <UploadSimple size={20} weight="regular" />
               <span className="font-mono text-xs tracking-widest uppercase">
                 {pending > 0 ? `Uploading ${pending}...` : "Drop files or click to browse"}
@@ -1185,7 +1185,7 @@ export function LinksField({
                       className="h-full w-full border border-rule object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center border border-rule px-2 text-center font-mono text-xs tracking-widest break-all text-muted uppercase">
+                    <div className="flex h-full w-full items-center justify-center border border-fg px-2 text-center font-mono text-xs tracking-widest break-all text-fg uppercase">
                       {f.name}
                     </div>
                   )}

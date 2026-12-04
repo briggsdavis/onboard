@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="self-start border border-rule px-4 py-2 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
+            className="self-start border border-fg px-4 py-2 font-mono text-xs tracking-widest text-fg uppercase transition-colors hover:bg-fg hover:text-bg"
           >
             Reload
           </button>
