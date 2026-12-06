@@ -1643,6 +1643,60 @@ function G17() {
   )
 }
 
+// Features — functional capabilities switching on one by one, like toggles
+function G18() {
+  const accent = "#E84855"
+  const rows = [58, 106, 154, 202]
+  const dur = "5s"
+  return (
+    <Wrap>
+      {rows.map((cy, i) => {
+        const begin = `${i * 0.55}s`
+        return (
+          <g key={cy}>
+            {/* feature marker + connector */}
+            <circle cx="46" cy={cy} r="2.5" fill={MUTED} />
+            <line x1="52" y1={cy} x2="84" y2={cy} stroke={RULE} strokeWidth="1" />
+            {/* toggle track */}
+            <rect
+              x="92"
+              y={cy - 15}
+              width="76"
+              height="30"
+              rx="15"
+              stroke={MUTED}
+              strokeWidth="1"
+              fill="none"
+            />
+            {/* track fill when "on" */}
+            <rect x="92" y={cy - 15} width="76" height="30" rx="15" fill={accent} opacity="0">
+              <animate
+                attributeName="opacity"
+                values="0;0.85;0.85;0"
+                keyTimes="0;0.2;0.8;1"
+                dur={dur}
+                begin={begin}
+                repeatCount="indefinite"
+              />
+            </rect>
+            {/* knob */}
+            <circle cx="107" cy={cy} r="10" fill={FG}>
+              <animate
+                attributeName="cx"
+                values="107;153;153;107"
+                keyTimes="0;0.2;0.8;1"
+                dur={dur}
+                begin={begin}
+                repeatCount="indefinite"
+              />
+            </circle>
+          </g>
+        )
+      })}
+    </Wrap>
+  )
+}
+
 const GRAPHICS = [G01, G02, G03, G04, G05, G06, G07, G08, G09, G10, G11, G12, G13, G14, G15, G16]
 
 export function QuestionGraphic({
@@ -1661,6 +1715,7 @@ export function QuestionGraphic({
   if (isReview) return <GReview />
   if (questionId === "vibe") return <G04 selection={selection} activeVibe={activeVibe} />
   if (questionId === "visual_elements") return <G17 />
+  if (questionId === "features") return <G18 />
   // G04 is the vibe graphic; keep it for the vibe question only.
   const pool = GRAPHICS.filter((g) => g !== G04)
   const Graphic = pool[index % pool.length] ?? G01
