@@ -538,6 +538,12 @@ export const questions: Question[] = [
           "Connects the site to your email tool so new signups land straight in your mailing list.",
       },
       {
+        value: "stylized_emails",
+        label: "Stylized emails",
+        blurb:
+          "The emails you send (receipts, confirmations, newsletters) arrive dressed in your brand's colors and logo instead of plain text.",
+      },
+      {
         value: "cms",
         label: "CMS so you can edit",
         blurb:
