@@ -1,9 +1,10 @@
-import { DotsSixVertical, Plus, X, UploadSimple } from "@phosphor-icons/react"
+import { CaretDown, DotsSixVertical, Plus, X, UploadSimple } from "@phosphor-icons/react"
 import { useMutation, useQuery } from "convex/react"
 import { useEffect, useRef, useState } from "react"
 import { HexColorPicker, HexColorInput } from "react-colorful"
 import { api } from "../convex/_generated/api"
 import type {
+  FeatureChoice,
   LinksValue,
   ListItem,
   Offering,
@@ -931,6 +932,155 @@ export function MultiSelect({
             )
           })}
         </div>
+      )}
+    </div>
+  )
+}
+
+export function FeatureSelect({
+  q,
+  value,
+  onChange,
+}: {
+  q: Extract<Question, { kind: "feature_select" }>
+  value: FeatureChoice[]
+  onChange: (v: FeatureChoice[]) => void
+}) {
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const lastCustomRef = useRef<HTMLInputElement>(null)
+
+  const toggleExpand = (val: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(val)) next.delete(val)
+      else next.add(val)
+      return next
+    })
+
+  const choiceFor = (val: string) => value.find((c) => c.value === val)
+  const customChoices = value.filter((c) => c.value === "custom")
+
+  const toggle = (val: string) => {
+    const exists = value.some((c) => c.value === val)
+    onChange(exists ? value.filter((c) => c.value !== val) : [...value, { value: val }])
+  }
+
+  const setNote = (val: string, note: string) =>
+    onChange(value.map((c) => (c.value === val ? { ...c, note } : c)))
+
+  const addCustom = () => {
+    onChange([...value, { value: "custom", id: crypto.randomUUID(), label: "", note: "" }])
+    setTimeout(() => lastCustomRef.current?.focus(), 0)
+  }
+  const setCustom = (id: string, patch: Partial<FeatureChoice>) =>
+    onChange(value.map((c) => (c.value === "custom" && c.id === id ? { ...c, ...patch } : c)))
+  const removeCustom = (id: string) =>
+    onChange(value.filter((c) => !(c.value === "custom" && c.id === id)))
+
+  return (
+    <div className="flex flex-col gap-2">
+      {q.options.map((opt) => {
+        const choice = choiceFor(opt.value)
+        const active = !!choice
+        const isOpen = expanded.has(opt.value)
+        return (
+          <div
+            key={opt.value}
+            className={`border transition-colors ${active ? "border-fg bg-white/[0.04]" : "border-white/40 bg-white/[0.02]"}`}
+          >
+            <div className="flex items-stretch">
+              <button
+                onClick={() => toggle(opt.value)}
+                aria-pressed={active}
+                className="flex flex-1 items-center gap-3 px-4 py-3 text-left"
+              >
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center border text-[11px] leading-none ${active ? "border-fg bg-fg text-bg" : "border-white/50 text-transparent"}`}
+                >
+                  ✓
+                </span>
+                <span className="text-base font-normal tracking-tight text-fg">{opt.label}</span>
+              </button>
+              <button
+                onClick={() => toggleExpand(opt.value)}
+                aria-expanded={isOpen}
+                aria-label={`What is ${opt.label}?`}
+                className="flex shrink-0 items-center gap-1.5 border-l border-white/15 px-3 font-mono text-[10px] tracking-widest text-muted uppercase transition-colors hover:text-fg"
+              >
+                What's this?
+                <CaretDown
+                  size={12}
+                  weight="regular"
+                  className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+            </div>
+            {isOpen && (
+              <p className="border-t border-white/10 px-4 py-3 text-sm leading-relaxed font-light text-muted">
+                {opt.blurb}
+              </p>
+            )}
+            {active && (
+              <div className="border-t border-white/10 px-4 py-3">
+                <textarea
+                  value={choice?.note ?? ""}
+                  placeholder={q.notePlaceholder}
+                  onChange={(e) => setNote(opt.value, e.target.value)}
+                  rows={2}
+                  className="w-full resize-none bg-transparent text-sm font-light text-fg placeholder:text-fg/40 focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+        )
+      })}
+
+      {customChoices.map((c, i) => (
+        <div key={c.id} className="border border-dashed border-white/50 bg-white/[0.02]">
+          <div className="flex items-center gap-3 px-4 py-3">
+            <Plus size={14} weight="regular" className="shrink-0 text-muted" />
+            <input
+              ref={i === customChoices.length - 1 ? lastCustomRef : undefined}
+              type="text"
+              value={c.label ?? ""}
+              placeholder={q.allowOther?.placeholder ?? "Describe it…"}
+              onChange={(e) => setCustom(c.id!, { label: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault()
+                  if ((c.label ?? "").trim() !== "") addCustom()
+                }
+              }}
+              className="flex-1 border-b border-fg/40 bg-transparent pb-1 text-base font-light tracking-tight text-fg placeholder:text-fg/40 focus:outline-none"
+            />
+            <button
+              onClick={() => removeCustom(c.id!)}
+              aria-label="Remove"
+              className="shrink-0 text-muted transition-colors hover:text-fg"
+            >
+              <X size={16} weight="regular" />
+            </button>
+          </div>
+          <div className="border-t border-white/10 px-4 py-3">
+            <textarea
+              value={c.note ?? ""}
+              placeholder={q.notePlaceholder}
+              onChange={(e) => setCustom(c.id!, { note: e.target.value })}
+              rows={2}
+              className="w-full resize-none bg-transparent text-sm font-light text-fg placeholder:text-fg/40 focus:outline-none"
+            />
+          </div>
+        </div>
+      ))}
+
+      {q.allowOther && (
+        <button
+          onClick={addCustom}
+          className="flex items-center gap-2 self-start border border-dashed border-white/60 px-4 py-2.5 text-base font-normal tracking-tight text-fg transition-colors hover:border-white hover:bg-white/[0.08]"
+        >
+          <Plus size={14} weight="regular" />
+          {q.allowOther.label}
+        </button>
       )}
     </div>
   )

@@ -1,8 +1,9 @@
-export type SectionId = "company" | "branding" | "extras"
+export type SectionId = "company" | "branding" | "visual" | "extras"
 
 export const sections: { id: SectionId; title: string }[] = [
   { id: "company", title: "Company" },
   { id: "branding", title: "Branding" },
+  { id: "visual", title: "Visual elements" },
   { id: "extras", title: "Add-ons" },
 ]
 
@@ -65,6 +66,18 @@ export type Question = Base &
         allowOther?: { label: string; placeholder?: string }
         max?: number
         clashes?: [string, string][]
+        required?: boolean
+      }
+    | {
+        id: string
+        kind: "feature_select"
+        prompt: string
+        hint?: string
+        /** Each option carries a one-sentence, plain-language explanation shown on demand. */
+        options: { value: string; label: string; blurb: string }[]
+        allowOther?: { label: string; placeholder?: string }
+        /** Placeholder for the per-option description box shown once an option is picked. */
+        notePlaceholder: string
         required?: boolean
       }
     | {
@@ -173,6 +186,13 @@ export type AssetGroup = {
 
 export type BrandColor = { id: string; hex: string; name: string; usage: string }
 
+/**
+ * One chosen feature (functional or visual). `value` is the option's value, or
+ * "custom" for a user-added one (with the typed text in `label`). `note` is the
+ * optional free-text description the client can add for that choice.
+ */
+export type FeatureChoice = { value: string; id?: string; label?: string; note?: string }
+
 export const HEX_RE = /^#[0-9a-fA-F]{6}$/
 
 export function isGroupComplete(g: AssetGroup) {
@@ -194,6 +214,7 @@ export type AnswerValue =
   | DetailsValue
   | AssetGroup[]
   | BrandColor[]
+  | FeatureChoice[]
 
 export type Answers = Record<string, AnswerValue>
 
@@ -394,7 +415,90 @@ export const questions: Question[] = [
     uploads: { hint: "Screenshots of sites you like", accept: "image/*" },
   },
 
-  // ── Part 3: Add-ons ──
+  // ── Part 3: Visual elements ──
+  {
+    section: "visual",
+    id: "visual_elements",
+    kind: "feature_select",
+    prompt: "Any standout visual elements?",
+    hint: 'Optional touches that go beyond a standard website. Tap a "What\'s this?" to see what each one means, and add a note if you have something specific in mind.',
+    notePlaceholder: "Anything specific in mind for this? The more you tell us, the better.",
+    options: [
+      {
+        value: "three_d",
+        label: "3D objects",
+        blurb:
+          "Objects people can spin and view from any angle, like holding a product in their hand.",
+      },
+      {
+        value: "hover_rich",
+        label: "Rich hover interactions",
+        blurb:
+          "Eye-catching effects when the mouse moves over something, far more involved than a button just changing color.",
+      },
+      {
+        value: "scroll_complex",
+        label: "Complex scroll animations",
+        blurb:
+          "Animations that play and build as you scroll down the page, like a story unfolding.",
+      },
+      {
+        value: "parallax",
+        label: "Parallax depth",
+        blurb:
+          "Background and foreground move at different speeds as you scroll, giving a sense of depth.",
+      },
+      {
+        value: "custom_cursor",
+        label: "Custom cursor",
+        blurb: "A one-of-a-kind mouse pointer that reacts as it moves across the page.",
+      },
+      {
+        value: "page_transitions",
+        label: "Animated page transitions",
+        blurb: "Pages fade or slide into each other smoothly instead of switching instantly.",
+      },
+      {
+        value: "kinetic_type",
+        label: "Kinetic typography",
+        blurb: "Text that moves, grows, or animates to grab attention.",
+      },
+      {
+        value: "webgl_bg",
+        label: "Rich moving backgrounds",
+        blurb: "Backgrounds with flowing color and light that gently move on their own.",
+      },
+      {
+        value: "particles",
+        label: "Particle & generative effects",
+        blurb: "Little floating shapes that react to the mouse and movement.",
+      },
+      {
+        value: "scrollytelling",
+        label: "Pinned storytelling sections",
+        blurb:
+          "A section that stays put while its content animates, great for telling a step-by-step story.",
+      },
+      {
+        value: "micro",
+        label: "Micro-interactions",
+        blurb: "Small, satisfying touches when you click or tap, so the site feels responsive.",
+      },
+      {
+        value: "preloader",
+        label: "Animated intro / preloader",
+        blurb: "A short branded animation that greets people the first time the page loads.",
+      },
+      {
+        value: "video_bg",
+        label: "Video & motion backgrounds",
+        blurb: "A looping video playing quietly behind a section to set the mood.",
+      },
+    ],
+    allowOther: { label: "Add your own", placeholder: "Describe the visual element…" },
+  },
+
+  // ── Part 4: Add-ons ──
   {
     section: "extras",
     id: "pages",
@@ -417,20 +521,96 @@ export const questions: Question[] = [
   {
     section: "extras",
     id: "features",
-    kind: "multi_select",
+    kind: "feature_select",
     prompt: "Which features matter?",
-    hint: "Select every capability the site should support now or soon.",
+    hint: "Pick everything the site should do now or soon. Tap a feature's \"What's this?\" for a plain-English explanation, and add a note on anything you have specific plans for.",
+    notePlaceholder: "Anything specific in mind for this? The more you tell us, the better.",
     options: [
-      { value: "newsletter", label: "Newsletter signup" },
-      { value: "cms", label: "CMS so you can edit" },
-      { value: "ecom", label: "E-commerce" },
-      { value: "booking", label: "Booking / scheduling" },
-      { value: "i18n", label: "Multiple languages" },
-      { value: "search", label: "Search" },
-      { value: "auth", label: "Login / accounts" },
-      { value: "analytics", label: "Analytics" },
+      {
+        value: "newsletter",
+        label: "Newsletter signup",
+        blurb: "A box where visitors drop their email so you can send them updates later.",
+      },
+      {
+        value: "email_marketing",
+        label: "Email marketing integration",
+        blurb:
+          "Connects the site to your email tool so new signups land straight in your mailing list.",
+      },
+      {
+        value: "cms",
+        label: "CMS so you can edit",
+        blurb:
+          "A simple dashboard that lets you change text and images yourself, no developer needed.",
+      },
+      {
+        value: "ecom",
+        label: "E-commerce",
+        blurb: "Sell products online with a cart and a checkout that takes payment.",
+      },
+      {
+        value: "order_tracking",
+        label: "Order tracking system",
+        blurb: "Lets customers check where their order is after they buy.",
+      },
+      {
+        value: "booking",
+        label: "Booking / scheduling",
+        blurb: "Lets people book a time or appointment right on the site.",
+      },
+      {
+        value: "catering",
+        label: "Catering system",
+        blurb: "Lets customers request catering for an event and give you the details you need.",
+      },
+      {
+        value: "ticketing",
+        label: "Ticketing system",
+        blurb: "Sell or hand out tickets for events, with a limit on how many are available.",
+      },
+      {
+        value: "contact_form",
+        label: "Contact form",
+        blurb: "A form visitors fill in to message you without opening their own email.",
+      },
+      {
+        value: "announcement_bar",
+        label: "Announcement bar",
+        blurb: "A thin strip across the top of the site for a timely message or promo.",
+      },
+      {
+        value: "popup",
+        label: "Pop-up",
+        blurb:
+          "A small window that appears over the page to highlight an offer or ask for an email.",
+      },
+      {
+        value: "i18n",
+        label: "Multiple languages",
+        blurb: "Shows the site in more than one language so visitors can pick their own.",
+      },
+      {
+        value: "search",
+        label: "Search",
+        blurb: "A search box so visitors can quickly find what they're looking for.",
+      },
+      {
+        value: "auth",
+        label: "Login / accounts",
+        blurb: "Lets customers create an account and log in to see their own information.",
+      },
+      {
+        value: "analytics",
+        label: "Analytics",
+        blurb: "Tracks how many people visit and what they do, so you can see what's working.",
+      },
+      {
+        value: "reviews",
+        label: "Reviews & testimonials",
+        blurb: "Shows customer ratings and quotes to build trust with new visitors.",
+      },
     ],
-    allowOther: { label: "Other", placeholder: "Describe the feature…" },
+    allowOther: { label: "Add your own", placeholder: "Describe the feature…" },
   },
   {
     section: "extras",

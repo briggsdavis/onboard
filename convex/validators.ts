@@ -36,6 +36,15 @@ const brandColor = v.object({
   usage: v.string(),
 })
 
+// A chosen feature/visual element, with an optional free-text note. Custom
+// entries use value "custom" and carry their text in `label`.
+const featureChoice = v.object({
+  value: v.string(),
+  id: v.optional(v.string()),
+  label: v.optional(v.string()),
+  note: v.optional(v.string()),
+})
+
 // Older submissions stored logos as a flat file list and colors as bare hex
 // strings, so both shapes stay valid.
 export const submissionFields = {
@@ -54,8 +63,10 @@ export const submissionFields = {
   images: v.optional(v.array(uploadedFile)),
   images_description: v.optional(v.string()),
   inspiration: v.optional(linksValue),
+  // Older submissions stored these as a flat string[]; both shapes stay valid.
+  visual_elements: v.optional(v.union(v.array(featureChoice), v.array(v.string()))),
   pages: v.optional(v.array(v.string())),
-  features: v.optional(v.array(v.string())),
+  features: v.optional(v.union(v.array(featureChoice), v.array(v.string()))),
   budget: v.optional(v.array(v.number())),
   deadline: v.optional(v.string()),
   deadline_hard: v.optional(v.string()),

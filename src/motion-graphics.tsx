@@ -1569,6 +1569,80 @@ export function GThankYou() {
   )
 }
 
+// Visual elements — a slowly rotating wireframe cube (3D + depth) with orbiting
+// accents, framed by receding panels. Signals motion, dimension and polish.
+function G17() {
+  const accent = "#E84855"
+  return (
+    <Wrap>
+      {/* receding depth frames */}
+      <rect x="48" y="48" width="164" height="164" stroke={RULE} strokeWidth="1" />
+      <rect x="72" y="72" width="116" height="116" stroke={RULE} strokeWidth="1" />
+
+      {/* rotating wireframe cube */}
+      <g transform="translate(130 130)">
+        <g>
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            from="0"
+            to="360"
+            dur="24s"
+            repeatCount="indefinite"
+          />
+          {/* back face */}
+          <rect x="-8" y="-52" width="60" height="60" stroke={MUTED} strokeWidth="1" fill="none" />
+          {/* connecting edges */}
+          <line x1="-30" y1="-30" x2="-8" y2="-52" stroke={MUTED} strokeWidth="1" />
+          <line x1="30" y1="-30" x2="52" y2="-52" stroke={MUTED} strokeWidth="1" />
+          <line x1="-30" y1="30" x2="-8" y2="8" stroke={MUTED} strokeWidth="1" />
+          <line x1="30" y1="30" x2="52" y2="8" stroke={MUTED} strokeWidth="1" />
+          {/* front face */}
+          <rect x="-30" y="-30" width="60" height="60" stroke={FG} strokeWidth="1.3" fill="none" />
+          <circle cx="-30" cy="-30" r="3" fill={accent} />
+        </g>
+      </g>
+
+      {/* orbiting particles */}
+      <g transform="translate(130 130)">
+        <g>
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            from="0"
+            to="360"
+            dur="7s"
+            repeatCount="indefinite"
+          />
+          <circle cx="0" cy="-92" r="3.5" fill={accent} />
+        </g>
+        <g>
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            from="150"
+            to="510"
+            dur="11s"
+            repeatCount="indefinite"
+          />
+          <circle cx="0" cy="-92" r="2.5" fill={FG} opacity="0.75" />
+        </g>
+        <g>
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            from="280"
+            to="640"
+            dur="15s"
+            repeatCount="indefinite"
+          />
+          <circle cx="0" cy="-80" r="2" fill={MUTED} />
+        </g>
+      </g>
+    </Wrap>
+  )
+}
+
 const GRAPHICS = [G01, G02, G03, G04, G05, G06, G07, G08, G09, G10, G11, G12, G13, G14, G15, G16]
 
 export function QuestionGraphic({
@@ -1586,6 +1660,7 @@ export function QuestionGraphic({
 }) {
   if (isReview) return <GReview />
   if (questionId === "vibe") return <G04 selection={selection} activeVibe={activeVibe} />
+  if (questionId === "visual_elements") return <G17 />
   // G04 is the vibe graphic; keep it for the vibe question only.
   const pool = GRAPHICS.filter((g) => g !== G04)
   const Graphic = pool[index % pool.length] ?? G01

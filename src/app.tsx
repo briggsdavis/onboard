@@ -6,6 +6,7 @@ import type { Id } from "../convex/_generated/dataModel"
 import { AssetGroupsField, BrandColorsField, DetailsField } from "./brand-fields"
 import {
   ColorField,
+  FeatureSelect,
   FileUpload,
   LinksField,
   ListField,
@@ -31,6 +32,7 @@ import {
   type DetailsValue,
   type Answers,
   type AnswerValue,
+  type FeatureChoice,
   type LinksValue,
   type ListItem,
   type Offering,
@@ -69,6 +71,22 @@ function normalizeAnswer(q: Question, v: AnswerValue): AnswerValue | undefined {
     case "list":
     case "offerings":
       return Array.isArray(v) ? v : undefined
+    case "feature_select":
+      if (!Array.isArray(v)) return undefined
+      // Earlier versions saved these as a multi_select string[]; coerce those
+      // (including "other:"-prefixed custom entries) into FeatureChoice objects.
+      if (v.every((x) => typeof x === "string")) {
+        return (v as string[]).map((s) =>
+          s.startsWith("other:") || s === "other"
+            ? {
+                value: "custom",
+                id: crypto.randomUUID(),
+                label: s.startsWith("other:") ? s.slice("other:".length) : "",
+              }
+            : { value: s },
+        )
+      }
+      return v.every((x) => x && typeof x === "object" && "value" in x) ? v : undefined
     case "asset_groups":
       return Array.isArray(v) && v.every((x) => x && typeof x === "object" && "title" in x)
         ? v
@@ -127,6 +145,7 @@ function defaultValue(q: Question | undefined): AnswerValue {
   if (q.kind === "range") return [q.min, q.max]
   if (q.kind === "list") return []
   if (q.kind === "offerings") return [] as Offering[]
+  if (q.kind === "feature_select") return [] as FeatureChoice[]
   if (q.kind === "links") return { links: [""], notes: [""], files: [] } as LinksValue
   if (q.kind === "asset_groups" || q.kind === "brand_colors") return []
   if (q.kind === "details") return {} as DetailsValue
@@ -504,13 +523,18 @@ export default function App() {
         </aside>
       </div>
 
-      {/* Progress through the three parts */}
-      <div className="grid grid-cols-3 gap-px border-t border-rule">
+      {/* Progress through the parts */}
+      <div
+        className="grid gap-px border-t border-rule"
+        style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}
+      >
         {sectionProgress.map((section, i) => (
           <div key={section.id} className="flex flex-col gap-2 px-4 pt-3 pb-4 sm:px-8">
             <span
               className={`font-mono text-xs tracking-widest uppercase transition-colors ${
-                section.id === activeSection || (isDisplayReview && i === 2) || sectionNumber === -1
+                section.id === activeSection ||
+                (isDisplayReview && i === sections.length - 1) ||
+                sectionNumber === -1
                   ? "text-fg"
                   : "text-muted"
               }`}
@@ -593,6 +617,8 @@ function Field({
       return <ListField q={q} value={value as ListItem[]} onChange={setValue} noun={listNoun} />
     case "offerings":
       return <OfferingsField q={q} value={value as Offering[]} onChange={setValue} />
+    case "feature_select":
+      return <FeatureSelect q={q} value={value as FeatureChoice[]} onChange={setValue} />
     case "links":
       return <LinksField q={q} value={value as LinksValue} onChange={setValue} />
   }
@@ -619,6 +645,20 @@ function formatAnswer(q: Question, value: AnswerValue): string {
           if (v.startsWith("other:")) return v.slice("other:".length) || "Other"
           return q.options.find((o) => o.value === v)?.label ?? v
         })
+        .join(", ")
+    }
+    case "feature_select": {
+      const arr = value as FeatureChoice[]
+      return arr
+        .map((c) => {
+          const base =
+            c.value === "custom"
+              ? (c.label?.trim() ?? "")
+              : (q.options.find((o) => o.value === c.value)?.label ?? c.value)
+          if (!base) return ""
+          return c.note?.trim() ? `${base} — ${c.note.trim()}` : base
+        })
+        .filter(Boolean)
         .join(", ")
     }
     case "color":
@@ -842,6 +882,30 @@ function ReviewAnswer({
           </div>
         ) : null}
         <FileGallery files={linkValue.files} />
+      </div>
+    )
+  }
+
+  if (q.kind === "feature_select") {
+    const choices = (value as FeatureChoice[]).filter((c) =>
+      c.value === "custom" ? Boolean(c.label?.trim() || c.note?.trim()) : true,
+    )
+    return (
+      <div className="flex flex-col gap-3">
+        {choices.map((c, i) => {
+          const label =
+            c.value === "custom"
+              ? c.label?.trim() || "Custom"
+              : (q.options.find((o) => o.value === c.value)?.label ?? c.value)
+          return (
+            <div key={c.id ?? `${c.value}-${i}`} className="flex flex-col gap-1">
+              <span className="text-base font-light tracking-tight text-fg">{label}</span>
+              {c.note?.trim() ? (
+                <span className="text-sm font-light text-muted">{c.note.trim()}</span>
+              ) : null}
+            </div>
+          )
+        })}
       </div>
     )
   }

@@ -17,6 +17,7 @@ import {
   sections,
   type AssetGroup,
   type BrandColor,
+  type FeatureChoice,
   type LinksValue,
   type Question,
   type SectionId,
@@ -359,6 +360,41 @@ function AdminField({
     )
   }
 
+  if (question.kind === "feature_select" && Array.isArray(value)) {
+    const choices = (value as FeatureChoice[]).filter(
+      (c) => typeof c === "object" && c && "value" in c,
+    )
+    const shown = choices.filter((c) =>
+      c.value === "custom" ? Boolean(c.label?.trim() || c.note?.trim()) : true,
+    )
+    return (
+      <AdminFieldShell prompt={prompt}>
+        {shown.length === 0 ? (
+          <span className="text-base font-light text-muted italic">—</span>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {shown.map((c, i) => {
+              const label =
+                c.value === "custom"
+                  ? c.label?.trim() || "Custom"
+                  : (question.options.find((o) => o.value === c.value)?.label ?? c.value)
+              return (
+                <div key={c.id ?? `${c.value}-${i}`} className="flex flex-col gap-1">
+                  <span className="text-base font-light text-fg">{label}</span>
+                  {c.note?.trim() ? (
+                    <span className="text-sm font-light whitespace-pre-wrap text-muted">
+                      {c.note.trim()}
+                    </span>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </AdminFieldShell>
+    )
+  }
+
   if (question.kind === "details" && value && typeof value === "object") {
     const d = value as Record<string, string>
     const filled = question.fields.filter((f) => d[f.key]?.trim())
@@ -620,7 +656,7 @@ function AdminDetail({ id, onBack }: { id: string; onBack: () => void }) {
         }
         right={
           <div className="px-8 py-10 lg:px-12">
-            <DetailColumn submission={submission} sectionIds={["branding"]} />
+            <DetailColumn submission={submission} sectionIds={["branding", "visual"]} />
           </div>
         }
       />
