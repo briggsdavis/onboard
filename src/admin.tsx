@@ -1,5 +1,6 @@
+import { useAuthActions } from "@convex-dev/auth/react"
 import { Archive, ArrowLeft, Moon, Sun, Trash } from "@phosphor-icons/react"
-import { useMutation, useQuery } from "convex/react"
+import { useConvexAuth, useMutation, useQuery } from "convex/react"
 import {
   Component,
   createContext,
@@ -11,6 +12,9 @@ import {
 } from "react"
 import { api } from "../convex/_generated/api"
 import type { Doc, Id } from "../convex/_generated/dataModel"
+import { AccessTab } from "./admin-access"
+import { NotApproved, SignIn } from "./admin-auth"
+import { BUTTON, MONO } from "./admin-ui"
 import { FileGallery } from "./file-preview"
 import {
   questions,
@@ -23,9 +27,6 @@ import {
   type SectionId,
   type UploadedFile,
 } from "./questions"
-
-const MONO = "font-mono text-xs uppercase tracking-widest"
-const BUTTON = `${MONO} flex items-center gap-2 border border-fg px-3 py-2 text-fg transition-colors hover:bg-fg hover:text-bg`
 
 // ── Theme ──
 
@@ -204,7 +205,7 @@ function formatField(value: unknown): string {
   return "—"
 }
 
-function AdminList({ onSelect }: { onSelect: (id: string) => void }) {
+function AdminList({ onSelect, nav }: { onSelect: (id: string) => void; nav: ReactNode }) {
   const submissions = useQuery(api.admin.listSubmissions)
   const [search, setSearch] = useState("")
   const [from, setFrom] = useState("")
@@ -228,6 +229,7 @@ function AdminList({ onSelect }: { onSelect: (id: string) => void }) {
   return (
     <main className="min-h-screen px-8 py-24 sm:px-12 lg:px-20">
       <div className="mx-auto flex max-w-3xl flex-col gap-10">
+        {nav}
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-3xl font-light tracking-tight">
@@ -671,20 +673,80 @@ function AdminDetail({ id, onBack }: { id: string; onBack: () => void }) {
   )
 }
 
-function AdminInner() {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  return selectedId ? (
-    <AdminDetail id={selectedId} onBack={() => setSelectedId(null)} />
-  ) : (
-    <AdminList onSelect={setSelectedId} />
+type Viewer = { email: string; role: "master" | "super_admin" | "admin" }
+
+function AdminNav({
+  viewer,
+  tab,
+  onTab,
+}: {
+  viewer: Viewer
+  tab: "submissions" | "access"
+  onTab: (tab: "submissions" | "access") => void
+}) {
+  const { signOut } = useAuthActions()
+  const canManage = viewer.role !== "admin"
+  return (
+    <nav className="flex flex-wrap items-center gap-6 border-b border-rule pb-4">
+      {(canManage ? (["submissions", "access"] as const) : (["submissions"] as const)).map(
+        (value) => (
+          <button
+            key={value}
+            onClick={() => onTab(value)}
+            className={`${MONO} ${tab === value ? "text-fg underline underline-offset-8" : "text-muted hover:text-fg"}`}
+          >
+            {value === "submissions" ? "Submissions" : "Access"}
+          </button>
+        ),
+      )}
+      <span className={`${MONO} ml-auto truncate tracking-normal text-muted normal-case`}>
+        {viewer.email}
+      </span>
+      <button onClick={() => void signOut()} className={`${MONO} text-muted hover:text-fg`}>
+        Sign out
+      </button>
+    </nav>
   )
+}
+
+function AdminInner({ viewer }: { viewer: Viewer }) {
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [tab, setTab] = useState<"submissions" | "access">("submissions")
+  const nav = <AdminNav viewer={viewer} tab={tab} onTab={setTab} />
+  if (selectedId) return <AdminDetail id={selectedId} onBack={() => setSelectedId(null)} />
+  if (tab === "access" && viewer.role !== "admin") {
+    return (
+      <main className="min-h-screen px-8 py-24 sm:px-12 lg:px-20">
+        <div className="mx-auto flex max-w-3xl flex-col gap-10">
+          {nav}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h1 className="text-3xl font-light tracking-tight">Access</h1>
+            <ThemeToggle />
+          </div>
+          <AccessTab isMaster={viewer.role === "master"} />
+        </div>
+      </main>
+    )
+  }
+  return <AdminList onSelect={setSelectedId} nav={nav} />
+}
+
+function AdminGate() {
+  const { isLoading, isAuthenticated } = useConvexAuth()
+  const viewer = useQuery(api.access.viewer, isAuthenticated ? {} : "skip")
+  if (isLoading || (isAuthenticated && viewer === undefined)) {
+    return <main className={`${MONO} min-h-screen px-8 py-24 text-muted`}>Loading…</main>
+  }
+  if (!isAuthenticated || !viewer) return <SignIn />
+  if (!viewer.role) return <NotApproved email={viewer.email} />
+  return <AdminInner viewer={viewer as Viewer} />
 }
 
 export default function Admin() {
   return (
     <ThemeProvider>
       <ErrorBoundary>
-        <AdminInner />
+        <AdminGate />
       </ErrorBoundary>
     </ThemeProvider>
   )
