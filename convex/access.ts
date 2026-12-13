@@ -1,5 +1,5 @@
 import { v } from "convex/values"
-import { mutation, query } from "./_generated/server"
+import { internalMutation, mutation, query } from "./_generated/server"
 import { ACCESS_MANAGERS, MASTER_EMAIL, getViewer, normalizeEmail, requireRole } from "./roles"
 import { accessRole } from "./schema"
 
@@ -62,5 +62,25 @@ export const revoke = mutation({
     const allowed = me.role === "master" || (row.addedBy === me.email && row.role === "admin")
     if (!allowed) throw new Error("You can't remove this person")
     await ctx.db.delete(args.id)
+  },
+})
+
+/**
+ * Approve an email from the Convex CLI or dashboard, recorded as added by the
+ * master admin. Not callable from the browser.
+ *   npx convex run access:grantAsMaster '{"email":"a@b.com","role":"admin"}'
+ */
+export const grantAsMaster = internalMutation({
+  args: { email: v.string(), role: accessRole },
+  handler: async (ctx, args) => {
+    const email = normalizeEmail(args.email)
+    if (email === MASTER_EMAIL) return "master"
+    const existing = await ctx.db
+      .query("adminAccess")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .unique()
+    if (existing) return "already approved"
+    await ctx.db.insert("adminAccess", { email, role: args.role, addedBy: MASTER_EMAIL })
+    return "added"
   },
 })
