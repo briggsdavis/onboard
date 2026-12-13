@@ -26,6 +26,9 @@ export default defineSchema({
     description: v.string(),
     location: v.string(),
     images: v.array(v.object({ storageId: v.id("_storage"), name: v.string() })),
+    // Optional list of changes, given as a link or an uploaded document.
+    listLink: v.optional(v.string()),
+    listFile: v.optional(v.object({ storageId: v.id("_storage"), name: v.string() })),
     progress: v.number(), // 0–100; 100 means completed
     done: v.boolean(),
     flagged: v.boolean(),

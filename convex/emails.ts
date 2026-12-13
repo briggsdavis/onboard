@@ -50,6 +50,8 @@ export type RequestEmail = {
   description: string
   location: string
   imageCount: number
+  listLink?: string
+  hasListFile?: boolean
 }
 
 export function renderRequestEmail(request: RequestEmail, adminUrl: string) {
@@ -69,6 +71,16 @@ export function renderRequestEmail(request: RequestEmail, adminUrl: string) {
       ? "No images attached"
       : `${request.imageCount} image${request.imageCount === 1 ? "" : "s"} attached`
 
+  const listParts = [
+    request.listLink
+      ? `<a href="${escape(request.listLink)}" style="color:${FG}">${escape(request.listLink)}</a>`
+      : "",
+    request.hasListFile
+      ? "A document is attached. Open the request in the admin to download it."
+      : "",
+  ].filter(Boolean)
+  const listBlock = listParts.length ? block("List of changes", listParts.join("<br>")) : ""
+
   const html = `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"></head>
 <body style="margin:0;padding:0;background:${BG}">
@@ -78,8 +90,9 @@ export function renderRequestEmail(request: RequestEmail, adminUrl: string) {
 <tr><td style="padding:0 0 28px;border-bottom:1px solid ${RULE}"><h1 style="margin:0;font-family:${SANS};font-size:28px;line-height:1.2;font-weight:300;color:${FG}">New change request</h1></td></tr>
 <tr><td style="padding:28px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td style="padding:0 0 22px">${label("Websites")}${chips}</td></tr>
-${block("What should change", escape(request.description))}
-${block("Where on the site", escape(request.location))}
+${listBlock}
+${request.description ? block("What should change", escape(request.description)) : ""}
+${request.location ? block("Where on the site", escape(request.location)) : ""}
 ${block("Images", images)}
 </table></td></tr>
 <tr><td style="padding:4px 0 36px"><a href="${adminUrl}" style="display:inline-block;padding:14px 22px;background:${FG};color:${BG};text-decoration:none;font-family:${MONO};font-size:12px;letter-spacing:2px;text-transform:uppercase">Open change requests</a></td></tr>
@@ -91,10 +104,12 @@ ${block("Images", images)}
     "",
     `Websites: ${siteLabels(request.sites).join(", ")}`,
     "",
-    `What should change:\n${request.description}`,
-    "",
-    `Where on the site:\n${request.location}`,
-    "",
+    ...(request.listLink ? [`List of changes: ${request.listLink}`, ""] : []),
+    ...(request.hasListFile
+      ? ["A document with the list of changes is attached in the admin.", ""]
+      : []),
+    ...(request.description ? [`What should change:\n${request.description}`, ""] : []),
+    ...(request.location ? [`Where on the site:\n${request.location}`, ""] : []),
     images,
     "",
     `Open change requests: ${adminUrl}`,
@@ -114,6 +129,8 @@ export const sendNewRequestEmail = internalAction({
     description: v.string(),
     location: v.string(),
     imageCount: v.number(),
+    listLink: v.optional(v.string()),
+    hasListFile: v.optional(v.boolean()),
   },
   returns: v.null(),
   handler: async (_ctx, args) => {

@@ -1,4 +1,11 @@
-import { Flag, ImageSquare, Plus, X } from "@phosphor-icons/react"
+import {
+  File as FileIcon,
+  Flag,
+  ImageSquare,
+  Link as LinkIcon,
+  Plus,
+  X,
+} from "@phosphor-icons/react"
 import { useMutation, useQuery } from "convex/react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { api } from "../convex/_generated/api"
@@ -30,7 +37,10 @@ export const VDVG_SITES = [
 ]
 
 type Image = { storageId: Id<"_storage">; name: string; url: string | null }
-type Request = Omit<Doc<"changeRequests">, "images"> & { images: Image[] }
+type Request = Omit<Doc<"changeRequests">, "images" | "listFile"> & {
+  images: Image[]
+  listFile?: Image
+}
 type Mode = "master" | "developer"
 
 /** Site names for display, collapsing a full VDVG selection into one label. */
@@ -122,8 +132,22 @@ function RequestRow({
           {request.flagged ? <FlagBadge /> : null}
           <span className={`${MONO} text-muted`}>{siteLabels(request.sites).join(" · ")}</span>
         </div>
-        <span className="line-clamp-2 text-base font-light text-fg">{request.description}</span>
-        <span className="line-clamp-1 text-sm font-light text-muted">{request.location}</span>
+        <span className="line-clamp-2 text-base font-light text-fg">
+          {request.description || "List of changes"}
+        </span>
+        {request.listLink || request.listFile ? (
+          <span className={`${MONO} flex items-center gap-1.5 text-muted`}>
+            {request.listLink ? <LinkIcon size={12} /> : <FileIcon size={12} />}
+            {request.listLink && request.listFile
+              ? "Link and document"
+              : request.listLink
+                ? "Link"
+                : "Document"}
+          </span>
+        ) : null}
+        {request.location ? (
+          <span className="line-clamp-1 text-sm font-light text-muted">{request.location}</span>
+        ) : null}
         {request.flagged && request.flagNote ? (
           <span className="text-sm font-light text-red-500">“{request.flagNote}”</span>
         ) : null}
@@ -272,14 +296,44 @@ function RequestDetail({
               </span>
             ))}
           </div>
-          <Section label="Change">
-            <p className="text-base font-light whitespace-pre-wrap text-fg">
-              {request.description}
-            </p>
-          </Section>
-          <Section label="Where">
-            <p className="text-base font-light whitespace-pre-wrap text-fg">{request.location}</p>
-          </Section>
+          {request.listLink || request.listFile ? (
+            <Section label="List of changes">
+              {request.listLink ? (
+                <a
+                  href={request.listLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 text-base font-light break-all text-fg underline underline-offset-4"
+                >
+                  <LinkIcon size={16} className="shrink-0" />
+                  {request.listLink}
+                </a>
+              ) : null}
+              {request.listFile?.url ? (
+                <a
+                  href={request.listFile.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 text-base font-light break-all text-fg underline underline-offset-4"
+                >
+                  <FileIcon size={16} className="shrink-0" />
+                  {request.listFile.name}
+                </a>
+              ) : null}
+            </Section>
+          ) : null}
+          {request.description ? (
+            <Section label={request.listLink || request.listFile ? "Notes" : "Change"}>
+              <p className="text-base font-light whitespace-pre-wrap text-fg">
+                {request.description}
+              </p>
+            </Section>
+          ) : null}
+          {request.location ? (
+            <Section label="Where">
+              <p className="text-base font-light whitespace-pre-wrap text-fg">{request.location}</p>
+            </Section>
+          ) : null}
           <Section label="Progress">
             {mode === "developer" ? (
               <ProgressSlider request={request} />
@@ -426,13 +480,51 @@ function RequestForm({ existing, onClose }: { existing?: Request; onClose: () =>
   const [images, setImages] = useState<Draft[]>(
     existing?.images.map((img) => ({ ...img, key: img.storageId })) ?? [],
   )
+  const [kind, setKind] = useState<"write" | "list">(
+    existing?.listLink || existing?.listFile ? "list" : "write",
+  )
+  const [listLink, setListLink] = useState(existing?.listLink ?? "")
+  const [listFile, setListFile] = useState<Draft | null>(
+    existing?.listFile ? { ...existing.listFile, key: existing.listFile.storageId } : null,
+  )
+  const docInput = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
-  const uploading = images.some((img) => img.storageId === null)
-  const valid = sites.length > 0 && description.trim() !== "" && location.trim() !== ""
+  const uploading =
+    images.some((img) => img.storageId === null) ||
+    (kind === "list" && listFile?.storageId === null)
+  const hasList = listLink.trim() !== "" || listFile !== null
+  const valid =
+    sites.length > 0 &&
+    (kind === "list" ? hasList : description.trim() !== "" && location.trim() !== "")
+
+  const uploadToStorage = async (file: File) => {
+    const res = await fetch(await generateUploadUrl(), {
+      method: "POST",
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      body: file,
+    })
+    if (!res.ok) throw new Error()
+    return ((await res.json()) as { storageId: Id<"_storage"> }).storageId
+  }
+
+  const addDocument = (file: File | undefined) => {
+    if (!file) return
+    const key = `${file.name}-${file.size}-${Math.random()}`
+    setListFile({ key, name: file.name, url: null, storageId: null })
+    void (async () => {
+      try {
+        const storageId = await uploadToStorage(file)
+        setListFile((prev) => (prev?.key === key ? { ...prev, storageId } : prev))
+      } catch {
+        setListFile((prev) => (prev?.key === key ? null : prev))
+        setError(`Couldn't upload ${file.name}`)
+      }
+    })()
+  }
 
   const addFiles = (files: File[]) => {
     for (const file of files.filter((f) => f.type.startsWith("image/"))) {
@@ -443,13 +535,7 @@ function RequestForm({ existing, onClose }: { existing?: Request; onClose: () =>
       ])
       void (async () => {
         try {
-          const res = await fetch(await generateUploadUrl(), {
-            method: "POST",
-            headers: { "Content-Type": file.type },
-            body: file,
-          })
-          if (!res.ok) throw new Error()
-          const { storageId } = (await res.json()) as { storageId: Id<"_storage"> }
+          const storageId = await uploadToStorage(file)
           setImages((prev) => prev.map((img) => (img.key === key ? { ...img, storageId } : img)))
         } catch {
           setImages((prev) => prev.filter((img) => img.key !== key))
@@ -488,6 +574,11 @@ function RequestForm({ existing, onClose }: { existing?: Request; onClose: () =>
         description,
         location,
         images: images.map((img) => ({ storageId: img.storageId!, name: img.name })),
+        listLink: kind === "list" && listLink.trim() ? listLink.trim() : undefined,
+        listFile:
+          kind === "list" && listFile?.storageId
+            ? { storageId: listFile.storageId, name: listFile.name }
+            : undefined,
       }
       if (existing) await update({ id: existing._id, ...payload })
       else await create(payload)
@@ -547,17 +638,88 @@ function RequestForm({ existing, onClose }: { existing?: Request; onClose: () =>
           </div>
         </Section>
 
-        <Section label="What should change?">
+        <div className="flex gap-2" role="radiogroup" aria-label="How to describe the changes">
+          {(
+            [
+              ["write", "Write it out"],
+              ["list", "Link or document"],
+            ] as const
+          ).map(([value, label]) => (
+            <Chip key={value} label={label} on={kind === value} onClick={() => setKind(value)} />
+          ))}
+        </div>
+
+        {kind === "list" ? (
+          <Section label="List of changes">
+            <input
+              type="url"
+              value={listLink}
+              onChange={(event) => setListLink(event.target.value)}
+              placeholder="Paste a link, e.g. a Google Doc or Notion page"
+              className={INPUT}
+            />
+            <span className={`${MONO} py-1 text-muted`}>or</span>
+            {listFile ? (
+              <div className="flex items-center gap-3 border border-rule px-4 py-3">
+                <FileIcon size={18} className="shrink-0 text-muted" />
+                <span className="min-w-0 flex-1 truncate text-sm font-light text-fg">
+                  {listFile.name}
+                </span>
+                {listFile.storageId === null ? (
+                  <span className={`${MONO} text-muted`}>Uploading…</span>
+                ) : null}
+                <button
+                  onClick={() => setListFile(null)}
+                  aria-label={`Remove ${listFile.name}`}
+                  className="text-muted hover:text-fg"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ) : (
+              <div
+                onClick={() => docInput.current?.click()}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault()
+                  addDocument(event.dataTransfer.files[0])
+                }}
+                className="flex cursor-pointer items-center justify-center gap-2 border border-dashed border-rule px-4 py-6 text-sm font-light text-muted transition-colors hover:border-fg"
+              >
+                <FileIcon size={18} />
+                Drop a document here or click to choose
+              </div>
+            )}
+            <input
+              ref={docInput}
+              type="file"
+              hidden
+              onChange={(event) => {
+                addDocument(event.target.files?.[0])
+                event.target.value = ""
+              }}
+            />
+            <span className="text-xs font-light text-muted">
+              Add a link, a document, or both. Make sure it says where each change goes.
+            </span>
+          </Section>
+        ) : null}
+
+        <Section label={kind === "list" ? "Notes (optional)" : "What should change?"}>
           <textarea
             rows={4}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="Be as detailed as you can: exact wording, colors, sizes, links, what it should look like after."
+            placeholder={
+              kind === "list"
+                ? "Anything else the developers should know."
+                : "Be as detailed as you can: exact wording, colors, sizes, links, what it should look like after."
+            }
             className={`${INPUT} resize-y`}
           />
         </Section>
 
-        <Section label="Where on the site?">
+        <Section label={kind === "list" ? "Where on the site? (optional)" : "Where on the site?"}>
           <input
             value={location}
             onChange={(event) => setLocation(event.target.value)}
@@ -632,7 +794,9 @@ function RequestForm({ existing, onClose }: { existing?: Request; onClose: () =>
         <div className="flex items-center justify-end gap-3">
           {!valid ? (
             <span className="text-xs font-light text-muted">
-              Pick a website and fill in what and where.
+              {kind === "list"
+                ? "Pick a website and add a link or document."
+                : "Pick a website and fill in what and where."}
             </span>
           ) : null}
           <button

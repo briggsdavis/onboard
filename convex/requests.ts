@@ -12,21 +12,40 @@ const fields = {
   description: v.string(),
   location: v.string(),
   images: v.array(image),
+  listLink: v.optional(v.string()),
+  listFile: v.optional(image),
 }
 
 async function withUrls(ctx: QueryCtx, request: Doc<"changeRequests">) {
   return {
     ...request,
+    listFile: request.listFile
+      ? { ...request.listFile, url: await ctx.storage.getUrl(request.listFile.storageId) }
+      : undefined,
     images: await Promise.all(
       request.images.map(async (img) => ({ ...img, url: await ctx.storage.getUrl(img.storageId) })),
     ),
   }
 }
 
-function validate(args: { sites: string[]; description: string; location: string }) {
+type Fields = {
+  sites: string[]
+  description: string
+  location: string
+  listLink?: string
+  listFile?: { storageId: string; name: string }
+}
+
+/** Trim inputs and check them. With a link or document, the text fields are optional. */
+function clean<T extends Fields>(args: T): T {
+  const listLink = args.listLink?.trim() || undefined
   if (args.sites.length === 0) throw new Error("Pick at least one website")
-  if (!args.description.trim()) throw new Error("Describe the change")
-  if (!args.location.trim()) throw new Error("Say where the change goes")
+  if (listLink && !/^https?:\/\/\S+$/i.test(listLink))
+    throw new Error("Enter a full link starting with https://")
+  const hasList = Boolean(listLink || args.listFile)
+  if (!hasList && !args.description.trim()) throw new Error("Describe the change")
+  if (!hasList && !args.location.trim()) throw new Error("Say where the change goes")
+  return { ...args, listLink, description: args.description.trim(), location: args.location.trim() }
 }
 
 export const list = query({
@@ -46,11 +65,9 @@ export const create = mutation({
   args: fields,
   handler: async (ctx, args) => {
     const me = await requireRole(ctx, MASTER)
-    validate(args)
+    args = clean(args)
     await ctx.db.insert("changeRequests", {
       ...args,
-      description: args.description.trim(),
-      location: args.location.trim(),
       progress: 0,
       done: false,
       flagged: false,
@@ -60,18 +77,20 @@ export const create = mutation({
     // after this mutation commits, so it can never block saving.
     await ctx.scheduler.runAfter(0, internal.emails.sendNewRequestEmail, {
       sites: args.sites,
-      description: args.description.trim(),
-      location: args.location.trim(),
+      description: args.description,
+      location: args.location,
       imageCount: args.images.length,
+      listLink: args.listLink,
+      hasListFile: Boolean(args.listFile),
     })
   },
 })
 
 export const update = mutation({
   args: { id: v.id("changeRequests"), ...fields },
-  handler: async (ctx, { id, ...args }) => {
+  handler: async (ctx, { id, ...input }) => {
     await requireRole(ctx, MASTER)
-    validate(args)
+    const args = clean(input)
     const existing = await ctx.db.get(id)
     if (!existing) throw new Error("Request not found")
     const kept = new Set(args.images.map((img) => img.storageId))
@@ -80,11 +99,11 @@ export const update = mutation({
         .filter((img) => !kept.has(img.storageId))
         .map((img) => ctx.storage.delete(img.storageId)),
     )
-    await ctx.db.patch(id, {
-      ...args,
-      description: args.description.trim(),
-      location: args.location.trim(),
-    })
+    if (existing.listFile && existing.listFile.storageId !== args.listFile?.storageId) {
+      await ctx.storage.delete(existing.listFile.storageId)
+    }
+    // Set the list fields explicitly so removing them clears them.
+    await ctx.db.patch(id, { ...args, listLink: args.listLink, listFile: args.listFile })
   },
 })
 
@@ -95,6 +114,7 @@ export const remove = mutation({
     const existing = await ctx.db.get(args.id)
     if (!existing) return
     await Promise.all(existing.images.map((img) => ctx.storage.delete(img.storageId)))
+    if (existing.listFile) await ctx.storage.delete(existing.listFile.storageId)
     await ctx.db.delete(args.id)
   },
 })
