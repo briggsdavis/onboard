@@ -49,6 +49,19 @@ function siteLabels(sites: string[]) {
   return [...sites.filter((site) => !VDVG_SITES.includes(site)), "All VDVG sites"]
 }
 
+export function progressStatus(progress: number) {
+  return progress === 0 ? "Not started" : progress === 100 ? "Completed" : "In progress"
+}
+
+function ProgressLabel({ progress }: { progress: number }) {
+  return (
+    <span className={`${MONO} flex w-40 shrink-0 justify-end gap-3 text-muted`}>
+      <span className="text-fg">{progressStatus(progress)}</span>
+      <span className="w-9 text-right">{progress}%</span>
+    </span>
+  )
+}
+
 /** Red at 0, orange at 50, green at 100. */
 export function progressColor(progress: number) {
   const hue = progress <= 50 ? (progress / 50) * 35 : 35 + ((progress - 50) / 50) * 85
@@ -191,7 +204,7 @@ function ProgressBar({ progress }: { progress: number }) {
           style={{ width: `${progress}%`, background: progressColor(progress) }}
         />
       </div>
-      <span className={`${MONO} w-10 text-right text-muted`}>{progress}%</span>
+      <ProgressLabel progress={progress} />
     </div>
   )
 }
@@ -221,7 +234,7 @@ function ProgressSlider({ request }: { request: Request }) {
         className="flex-1 cursor-pointer"
         style={{ accentColor: progressColor(value) }}
       />
-      <span className={`${MONO} w-10 text-right text-muted`}>{value}%</span>
+      <ProgressLabel progress={value} />
     </div>
   )
 }
