@@ -17,6 +17,7 @@ import { NotApproved, SignIn } from "./admin-auth"
 import { RecordsPage, RequestsPage } from "./admin-requests"
 import { BUTTON, MONO } from "./admin-ui"
 import { FileGallery } from "./file-preview"
+import { NavIcon } from "./nav-icons"
 import {
   questions,
   sections,
@@ -707,8 +708,9 @@ function AdminShell({
             <button
               key={item.id}
               onClick={() => onTab(item.id)}
-              className={`shrink-0 py-2 text-left text-sm transition-colors ${tab === item.id ? "text-fg" : "text-muted hover:text-fg"}`}
+              className={`nav-item flex shrink-0 items-center gap-3 py-2 text-left text-sm transition-colors ${tab === item.id ? "text-fg" : "text-muted hover:text-fg"}`}
             >
+              <NavIcon name={item.id} />
               <span className={tab === item.id ? "border-b border-fg pb-0.5" : ""}>
                 {item.label}
               </span>

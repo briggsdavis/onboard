@@ -145,3 +145,33 @@
     color-scheme: dark;
   }
 }
+
+/* Admin sidebar icons: on hover, fade out, then redraw stroke by stroke. */
+.nav-icon path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+@keyframes nav-icon-redraw {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  28% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+  29% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+  100% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-item:hover .nav-icon path,
+  .nav-item:focus-visible .nav-icon path {
+    animation: nav-icon-redraw 900ms ease-in-out;
+  }
+}
