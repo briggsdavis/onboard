@@ -367,6 +367,7 @@ function RequestDetail({
           <span className={`${MONO} text-muted`}>
             Added {formatDate(request._creationTime)}
             {request.completedAt ? ` · Completed ${formatDate(request.completedAt)}` : ""}
+            {request.completedBy ? ` by ${request.completedBy}` : ""}
           </span>
           {mode === "master" ? (
             <div className="mt-auto flex flex-wrap gap-2">
@@ -835,5 +836,204 @@ function Chip({ label, on, onClick }: { label: string; on: boolean; onClick: () 
     >
       {label}
     </button>
+  )
+}
+
+// ── Records: who completed what, per month (developers only) ──
+
+const SELECT = `${MONO} border border-fg bg-transparent px-3 py-2 text-fg focus:outline-none`
+
+function monthKey(time: number) {
+  const d = new Date(time)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+}
+
+function monthLabel(key: string) {
+  const [year, month] = key.split("-").map(Number)
+  return new Date(year, month - 1, 1).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  })
+}
+
+function personLabel(email: string | undefined) {
+  return email ?? "Unassigned"
+}
+
+export function RecordsPage() {
+  const records = useQuery(api.requests.records) as Request[] | undefined
+  const [month, setMonth] = useState("")
+  const [person, setPerson] = useState("")
+  const [site, setSite] = useState("")
+  const [search, setSearch] = useState("")
+  const [openId, setOpenId] = useState<Id<"changeRequests"> | null>(null)
+
+  const all = records ?? []
+  const months = [...new Set(all.map((r) => monthKey(r.completedAt ?? r._creationTime)))]
+    .sort()
+    .reverse()
+  const people = [...new Set(all.map((r) => personLabel(r.completedBy)))].sort()
+  const sitesUsed = [...SITES, ...VDVG_SITES].filter((s) => all.some((r) => r.sites.includes(s)))
+
+  const filtered = all.filter((r) => {
+    if (month && monthKey(r.completedAt ?? r._creationTime) !== month) return false
+    if (person && personLabel(r.completedBy) !== person) return false
+    if (site && !r.sites.includes(site)) return false
+    const q = search.trim().toLowerCase()
+    if (q && !`${r.description} ${r.location} ${r.listLink ?? ""}`.toLowerCase().includes(q))
+      return false
+    return true
+  })
+
+  // Tally rows: month → person → count, for the filtered set.
+  const tallyMonths = [...new Set(filtered.map((r) => monthKey(r.completedAt ?? r._creationTime)))]
+    .sort()
+    .reverse()
+  const tallyPeople = [...new Set(filtered.map((r) => personLabel(r.completedBy)))].sort()
+  const count = (m: string, p: string) =>
+    filtered.filter(
+      (r) => monthKey(r.completedAt ?? r._creationTime) === m && personLabel(r.completedBy) === p,
+    ).length
+  const open = all.find((r) => r._id === openId) ?? null
+
+  return (
+    <div className="flex flex-col gap-10">
+      <h1 className="text-3xl font-light tracking-tight">Records</h1>
+
+      <div className="flex flex-col gap-4">
+        <input
+          type="search"
+          placeholder="Search tasks…"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className={INPUT}
+        />
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Month"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className={SELECT}
+          >
+            <option value="">All months</option>
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {monthLabel(m)}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Person"
+            value={person}
+            onChange={(e) => setPerson(e.target.value)}
+            className={SELECT}
+          >
+            <option value="">Everyone</option>
+            {people.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Website"
+            value={site}
+            onChange={(e) => setSite(e.target.value)}
+            className={SELECT}
+          >
+            <option value="">All websites</option>
+            {sitesUsed.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          {month || person || site || search ? (
+            <button
+              onClick={() => {
+                setMonth("")
+                setPerson("")
+                setSite("")
+                setSearch("")
+              }}
+              className={`${MONO} px-2 text-muted hover:text-fg`}
+            >
+              Clear
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {records === undefined ? (
+        <div className={`${MONO} text-muted`}>Loading…</div>
+      ) : filtered.length === 0 ? (
+        <div className={`${MONO} border-t border-rule py-8 text-muted`}>
+          No completed tasks match.
+        </div>
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-rule">
+                  <th className={`${MONO} py-3 pr-6 font-normal text-muted`}>Month</th>
+                  {tallyPeople.map((p) => (
+                    <th key={p} className={`${MONO} py-3 pr-6 text-right font-normal text-muted`}>
+                      {p}
+                    </th>
+                  ))}
+                  <th className={`${MONO} py-3 text-right font-normal text-muted`}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tallyMonths.map((m) => (
+                  <tr key={m} className="border-b border-rule">
+                    <td className="py-3 pr-6 text-sm font-light text-fg">{monthLabel(m)}</td>
+                    {tallyPeople.map((p) => (
+                      <td
+                        key={p}
+                        className="py-3 pr-6 text-right text-sm font-light text-fg tabular-nums"
+                      >
+                        {count(m, p)}
+                      </td>
+                    ))}
+                    <td className="py-3 text-right text-sm text-fg tabular-nums">
+                      {tallyPeople.reduce((sum, p) => sum + count(m, p), 0)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-col divide-y divide-rule border-t border-rule">
+            {filtered.map((r) => (
+              <button
+                key={r._id}
+                onClick={() => setOpenId(r._id)}
+                className="-mx-2 grid grid-cols-1 gap-1 px-2 py-4 text-left hover:bg-fg/5 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:gap-6"
+              >
+                <span className={`${MONO} text-muted`}>
+                  {formatDate(r.completedAt ?? r._creationTime)}
+                </span>
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="truncate text-base font-light text-fg">
+                    {r.description || "List of changes"}
+                  </span>
+                  <span className={`${MONO} truncate text-muted`}>
+                    {siteLabels(r.sites).join(" · ")}
+                  </span>
+                </span>
+                <span className="text-sm font-light text-muted">{personLabel(r.completedBy)}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {open ? (
+        <RequestDetail request={open} mode="developer" onClose={() => setOpenId(null)} />
+      ) : null}
+    </div>
   )
 }

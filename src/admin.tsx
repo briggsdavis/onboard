@@ -14,7 +14,7 @@ import { api } from "../convex/_generated/api"
 import type { Doc, Id } from "../convex/_generated/dataModel"
 import { AccessTab } from "./admin-access"
 import { NotApproved, SignIn } from "./admin-auth"
-import { RequestsPage } from "./admin-requests"
+import { RecordsPage, RequestsPage } from "./admin-requests"
 import { BUTTON, MONO } from "./admin-ui"
 import { FileGallery } from "./file-preview"
 import {
@@ -671,7 +671,7 @@ function AdminDetail({ id, onBack }: { id: string; onBack: () => void }) {
 }
 
 type Viewer = { email: string; role: "master" | "super_admin" | "admin" }
-type Tab = "submissions" | "access" | "requests" | "completed"
+type Tab = "submissions" | "access" | "requests" | "completed" | "records"
 
 function tabsFor(role: Viewer["role"]): { id: Tab; label: string }[] {
   const requests = {
@@ -681,9 +681,10 @@ function tabsFor(role: Viewer["role"]): { id: Tab; label: string }[] {
   const completed = { id: "completed" as const, label: "Completed" }
   const submissions = { id: "submissions" as const, label: "Submissions" }
   const access = { id: "access" as const, label: "Access" }
-  return role === "admin"
-    ? [submissions, requests, completed]
-    : [submissions, access, requests, completed]
+  const records = { id: "records" as const, label: "Records" }
+  if (role === "master") return [submissions, access, requests, completed]
+  if (role === "super_admin") return [submissions, access, requests, completed, records]
+  return [submissions, requests, completed, records]
 }
 
 function AdminShell({
@@ -754,6 +755,8 @@ function AdminInner({ viewer }: { viewer: Viewer }) {
         </div>
       ) : tab === "requests" ? (
         <RequestsPage key="active" mode={requestMode} done={false} />
+      ) : tab === "records" && viewer.role !== "master" ? (
+        <RecordsPage />
       ) : tab === "completed" ? (
         <RequestsPage key="done" mode={requestMode} done />
       ) : (

@@ -122,16 +122,32 @@ export const remove = mutation({
 export const setProgress = mutation({
   args: { id: v.id("changeRequests"), progress: v.number() },
   handler: async (ctx, args) => {
-    await requireRole(ctx, DEVELOPERS)
+    const me = await requireRole(ctx, DEVELOPERS)
     const progress = Math.round(Math.min(100, Math.max(0, args.progress)))
     const done = progress === 100
     const existing = await ctx.db.get(args.id)
     if (!existing) throw new Error("Request not found")
+    const justCompleted = done && !existing.done
     await ctx.db.patch(args.id, {
       progress,
       done,
-      completedAt: done ? (existing.completedAt ?? Date.now()) : undefined,
+      completedAt: done ? (justCompleted ? Date.now() : existing.completedAt) : undefined,
+      completedBy: done ? (justCompleted ? me.email : existing.completedBy) : undefined,
     })
+  },
+})
+
+/** Completed tasks for the developers' records. Not visible to the master. */
+export const records = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireRole(ctx, DEVELOPERS)
+    const rows = await ctx.db
+      .query("changeRequests")
+      .withIndex("by_done", (q) => q.eq("done", true))
+      .order("desc")
+      .collect()
+    return await Promise.all(rows.map((row) => withUrls(ctx, row)))
   },
 })
 

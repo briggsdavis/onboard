@@ -35,5 +35,7 @@ export default defineSchema({
     flagNote: v.optional(v.string()),
     createdBy: v.string(),
     completedAt: v.optional(v.number()),
+    // Email of the developer who moved it to 100%.
+    completedBy: v.optional(v.string()),
   }).index("by_done", ["done"]),
 })
