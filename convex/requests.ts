@@ -1,4 +1,5 @@
 import { v } from "convex/values"
+import { internal } from "./_generated/api"
 import type { Doc } from "./_generated/dataModel"
 import { mutation, query, type QueryCtx } from "./_generated/server"
 import { ANY_ADMIN, requireRole, type Role } from "./roles"
@@ -54,6 +55,14 @@ export const create = mutation({
       done: false,
       flagged: false,
       createdBy: me.email,
+    })
+    // Email the developers. A no-op until Resend is configured; it runs
+    // after this mutation commits, so it can never block saving.
+    await ctx.scheduler.runAfter(0, internal.emails.sendNewRequestEmail, {
+      sites: args.sites,
+      description: args.description.trim(),
+      location: args.location.trim(),
+      imageCount: args.images.length,
     })
   },
 })

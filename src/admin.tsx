@@ -726,7 +726,7 @@ function AdminShell({
             Sign out
           </button>
         </header>
-        <main className="w-full max-w-4xl px-8 pt-6 pb-24 sm:px-12">{children}</main>
+        <main className="w-full px-8 pt-6 pb-24 sm:px-12">{children}</main>
       </div>
     </div>
   )
