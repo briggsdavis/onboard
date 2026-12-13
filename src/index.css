@@ -170,8 +170,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .nav-item:hover .nav-icon path,
-  .nav-item:focus-visible .nav-icon path {
+  .nav-icon.redraw path {
     animation: nav-icon-redraw 900ms ease-in-out;
   }
 }

@@ -34,3 +34,19 @@ export function NavIcon({ name }: { name: string }) {
     </svg>
   )
 }
+
+/**
+ * Play the fade-and-redraw once on the icon inside `item`. It always runs to
+ * the end, even if the pointer leaves; hovering again mid-animation is ignored.
+ */
+export function playNavIcon(item: HTMLElement) {
+  const icon = item.querySelector<SVGElement>(".nav-icon")
+  if (!icon || icon.classList.contains("redraw")) return
+  icon.classList.add("redraw")
+  const paths = icon.querySelectorAll("path")
+  if (paths.length === 0 || getComputedStyle(paths[0]).animationName === "none") {
+    icon.classList.remove("redraw") // reduced motion: nothing to play
+    return
+  }
+  paths[0].addEventListener("animationend", () => icon.classList.remove("redraw"), { once: true })
+}
