@@ -12,6 +12,7 @@ import type * as access from "../access.js";
 import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
 import type * as files from "../files.js";
+import type * as requests from "../requests.js";
 import type * as roles from "../roles.js";
 import type * as submissions from "../submissions.js";
 import type * as validators from "../validators.js";
@@ -27,6 +28,7 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   auth: typeof auth;
   files: typeof files;
+  requests: typeof requests;
   roles: typeof roles;
   submissions: typeof submissions;
   validators: typeof validators;

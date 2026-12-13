@@ -14,6 +14,7 @@ import { api } from "../convex/_generated/api"
 import type { Doc, Id } from "../convex/_generated/dataModel"
 import { AccessTab } from "./admin-access"
 import { NotApproved, SignIn } from "./admin-auth"
+import { RequestsPage } from "./admin-requests"
 import { BUTTON, MONO } from "./admin-ui"
 import { FileGallery } from "./file-preview"
 import {
@@ -205,7 +206,7 @@ function formatField(value: unknown): string {
   return "—"
 }
 
-function AdminList({ onSelect, nav }: { onSelect: (id: string) => void; nav: ReactNode }) {
+function AdminList({ onSelect }: { onSelect: (id: string) => void }) {
   const submissions = useQuery(api.admin.listSubmissions)
   const [search, setSearch] = useState("")
   const [from, setFrom] = useState("")
@@ -227,75 +228,71 @@ function AdminList({ onSelect, nav }: { onSelect: (id: string) => void; nav: Rea
   })
 
   return (
-    <main className="min-h-screen px-8 py-24 sm:px-12 lg:px-20">
-      <div className="mx-auto flex max-w-3xl flex-col gap-10">
-        {nav}
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-3xl font-light tracking-tight">
-              {showArchived ? "Archived submissions" : "Submissions"}
-            </h1>
-            <div className="flex gap-2">
-              <button onClick={() => setShowArchived((value) => !value)} className={BUTTON}>
-                <Archive size={14} />
-                {showArchived ? "View active" : "View archived"}
-              </button>
-              <ThemeToggle />
-            </div>
-          </div>
-          <input
-            type="search"
-            placeholder="Search by client name…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="w-full border-b border-fg/50 bg-transparent pb-3 text-base font-light text-fg placeholder:text-fg/45 focus:border-fg focus:outline-none"
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-2">
-              <span className={`${MONO} text-muted`}>From</span>
-              <input
-                type="date"
-                value={from}
-                onChange={(event) => setFrom(event.target.value)}
-                className="border border-fg bg-transparent px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase focus:border-fg focus:outline-none"
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span className={`${MONO} text-muted`}>To</span>
-              <input
-                type="date"
-                value={to}
-                onChange={(event) => setTo(event.target.value)}
-                className="border border-fg bg-transparent px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase focus:border-fg focus:outline-none"
-              />
-            </label>
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-3xl font-light tracking-tight">
+            {showArchived ? "Archived submissions" : "Submissions"}
+          </h1>
+          <div className="flex gap-2">
+            <button onClick={() => setShowArchived((value) => !value)} className={BUTTON}>
+              <Archive size={14} />
+              {showArchived ? "View active" : "View archived"}
+            </button>
           </div>
         </div>
-
-        <div className="flex flex-col divide-y divide-rule border-t border-rule">
-          {submissions === undefined ? (
-            <div className={`${MONO} py-8 text-muted`}>Loading…</div>
-          ) : filtered.length === 0 ? (
-            <div className={`${MONO} py-8 text-muted`}>No matching submissions.</div>
-          ) : (
-            filtered.map((submission) => (
-              <button
-                key={submission._id}
-                onClick={() => onSelect(submission._id)}
-                className="group -mx-2 flex items-center justify-between gap-4 px-2 py-5 text-left transition-colors hover:bg-fg/5"
-              >
-                <span className="text-base font-light tracking-tight text-fg">
-                  {submission.business_name || "Unnamed"}
-                </span>
-                <span className={`${MONO} shrink-0 text-muted`}>
-                  {formatDate(submission.submittedAt)}
-                </span>
-              </button>
-            ))
-          )}
+        <input
+          type="search"
+          placeholder="Search by client name…"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="w-full border-b border-fg/50 bg-transparent pb-3 text-base font-light text-fg placeholder:text-fg/45 focus:border-fg focus:outline-none"
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-2">
+            <span className={`${MONO} text-muted`}>From</span>
+            <input
+              type="date"
+              value={from}
+              onChange={(event) => setFrom(event.target.value)}
+              className="border border-fg bg-transparent px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase focus:border-fg focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-2">
+            <span className={`${MONO} text-muted`}>To</span>
+            <input
+              type="date"
+              value={to}
+              onChange={(event) => setTo(event.target.value)}
+              className="border border-fg bg-transparent px-4 py-3 font-mono text-xs tracking-widest text-fg uppercase focus:border-fg focus:outline-none"
+            />
+          </label>
         </div>
       </div>
-    </main>
+
+      <div className="flex flex-col divide-y divide-rule border-t border-rule">
+        {submissions === undefined ? (
+          <div className={`${MONO} py-8 text-muted`}>Loading…</div>
+        ) : filtered.length === 0 ? (
+          <div className={`${MONO} py-8 text-muted`}>No matching submissions.</div>
+        ) : (
+          filtered.map((submission) => (
+            <button
+              key={submission._id}
+              onClick={() => onSelect(submission._id)}
+              className="group -mx-2 flex items-center justify-between gap-4 px-2 py-5 text-left transition-colors hover:bg-fg/5"
+            >
+              <span className="text-base font-light tracking-tight text-fg">
+                {submission.business_name || "Unnamed"}
+              </span>
+              <span className={`${MONO} shrink-0 text-muted`}>
+                {formatDate(submission.submittedAt)}
+              </span>
+            </button>
+          ))
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -674,61 +671,96 @@ function AdminDetail({ id, onBack }: { id: string; onBack: () => void }) {
 }
 
 type Viewer = { email: string; role: "master" | "super_admin" | "admin" }
+type Tab = "submissions" | "access" | "requests" | "completed"
 
-function AdminNav({
+function tabsFor(role: Viewer["role"]): { id: Tab; label: string }[] {
+  const requests = {
+    id: "requests" as const,
+    label: role === "master" ? "Change requests" : "Incoming requests",
+  }
+  const completed = { id: "completed" as const, label: "Completed" }
+  const submissions = { id: "submissions" as const, label: "Submissions" }
+  const access = { id: "access" as const, label: "Access" }
+  return role === "admin"
+    ? [submissions, requests, completed]
+    : [submissions, access, requests, completed]
+}
+
+function AdminShell({
   viewer,
   tab,
   onTab,
+  children,
 }: {
   viewer: Viewer
-  tab: "submissions" | "access"
-  onTab: (tab: "submissions" | "access") => void
+  tab: Tab
+  onTab: (tab: Tab) => void
+  children: ReactNode
 }) {
   const { signOut } = useAuthActions()
-  const canManage = viewer.role !== "admin"
   return (
-    <nav className="flex flex-wrap items-center gap-6 border-b border-rule pb-4">
-      {(canManage ? (["submissions", "access"] as const) : (["submissions"] as const)).map(
-        (value) => (
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <aside className="shrink-0 border-b border-rule px-8 pt-24 pb-4 md:sticky md:top-0 md:h-screen md:w-56 md:border-r md:border-b-0 md:pb-8">
+        <nav className="flex gap-6 overflow-x-auto md:flex-col md:gap-1">
+          {tabsFor(viewer.role).map((item) => (
+            <button
+              key={item.id}
+              onClick={() => onTab(item.id)}
+              className={`shrink-0 py-2 text-left text-sm transition-colors ${tab === item.id ? "text-fg" : "text-muted hover:text-fg"}`}
+            >
+              <span className={tab === item.id ? "border-b border-fg pb-0.5" : ""}>
+                {item.label}
+              </span>
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-end gap-6 px-8 py-6 sm:px-12">
+          <ThemeToggle />
+          <span className="truncate text-sm font-light text-muted">{viewer.email}</span>
           <button
-            key={value}
-            onClick={() => onTab(value)}
-            className={`${MONO} ${tab === value ? "text-fg underline underline-offset-8" : "text-muted hover:text-fg"}`}
+            onClick={() => void signOut()}
+            className="shrink-0 text-sm text-muted hover:text-fg"
           >
-            {value === "submissions" ? "Submissions" : "Access"}
+            Sign out
           </button>
-        ),
-      )}
-      <span className={`${MONO} ml-auto truncate tracking-normal text-muted normal-case`}>
-        {viewer.email}
-      </span>
-      <button onClick={() => void signOut()} className={`${MONO} text-muted hover:text-fg`}>
-        Sign out
-      </button>
-    </nav>
+        </header>
+        <main className="w-full max-w-4xl px-8 pt-6 pb-24 sm:px-12">{children}</main>
+      </div>
+    </div>
   )
 }
 
 function AdminInner({ viewer }: { viewer: Viewer }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [tab, setTab] = useState<"submissions" | "access">("submissions")
-  const nav = <AdminNav viewer={viewer} tab={tab} onTab={setTab} />
+  const allowed = tabsFor(viewer.role).map((item) => item.id)
+  const [tab, setTabState] = useState<Tab>(() => {
+    const fromUrl = window.location.hash.slice(1) as Tab
+    return allowed.includes(fromUrl) ? fromUrl : "submissions"
+  })
+  const setTab = (next: Tab) => {
+    setTabState(next)
+    history.replaceState(null, "", `#${next}`)
+  }
   if (selectedId) return <AdminDetail id={selectedId} onBack={() => setSelectedId(null)} />
-  if (tab === "access" && viewer.role !== "admin") {
-    return (
-      <main className="min-h-screen px-8 py-24 sm:px-12 lg:px-20">
-        <div className="mx-auto flex max-w-3xl flex-col gap-10">
-          {nav}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-3xl font-light tracking-tight">Access</h1>
-            <ThemeToggle />
-          </div>
+  const requestMode = viewer.role === "master" ? "master" : "developer"
+  return (
+    <AdminShell viewer={viewer} tab={tab} onTab={setTab}>
+      {tab === "access" && viewer.role !== "admin" ? (
+        <div className="flex flex-col gap-10">
+          <h1 className="text-3xl font-light tracking-tight">Access</h1>
           <AccessTab isMaster={viewer.role === "master"} />
         </div>
-      </main>
-    )
-  }
-  return <AdminList onSelect={setSelectedId} nav={nav} />
+      ) : tab === "requests" ? (
+        <RequestsPage key="active" mode={requestMode} done={false} />
+      ) : tab === "completed" ? (
+        <RequestsPage key="done" mode={requestMode} done />
+      ) : (
+        <AdminList onSelect={setSelectedId} />
+      )}
+    </AdminShell>
+  )
 }
 
 function AdminGate() {

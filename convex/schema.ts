@@ -20,4 +20,17 @@ export default defineSchema({
   })
     .index("by_email", ["email"])
     .index("by_addedBy", ["addedBy"]),
+  // Website change requests: created by the master, worked on by developers.
+  changeRequests: defineTable({
+    sites: v.array(v.string()),
+    description: v.string(),
+    location: v.string(),
+    images: v.array(v.object({ storageId: v.id("_storage"), name: v.string() })),
+    progress: v.number(), // 0–100; 100 means completed
+    done: v.boolean(),
+    flagged: v.boolean(),
+    flagNote: v.optional(v.string()),
+    createdBy: v.string(),
+    completedAt: v.optional(v.number()),
+  }).index("by_done", ["done"]),
 })
